@@ -80,8 +80,10 @@ Se cargan desde `.env` (plantilla en `.env.example`; `.env` está ignorado por G
 
 1. `docker compose up -d --build` crea red, volúmenes e imágenes (`frontend` y `backend`).
 2. `db` arranca y ejecuta **solo la primera vez** los scripts de `backend/migrations/` montados en
-   `/docker-entrypoint-initdb.d/`: `001_esquema.sql` (tablas, índices, extensiones) y `002_datos.sql`
-   (categorías, 20 piezas, etiquetas y usuario `admin`).
+   `/docker-entrypoint-initdb.d/`: `001_esquema.sql` (tablas, índices, extensiones), `002_datos.sql`
+   (categorías, 20 piezas, etiquetas y usuario `admin`), `003_busqueda_trgm.sql` (trigramas) y
+   `004_bloqueo_cuentas.sql` (tabla `login_lockouts`). En una base ya creada se aplican con `make migrar`,
+   que primero recrea el contenedor `db` para montar las migraciones nuevas.
 3. `db` pasa su `healthcheck` (`pg_isready`) → `api` arranca después (`depends_on: condition: service_healthy`).
 4. `api` y `web` exponen su propio `healthcheck` (Dockerfile) para que `proxy` pueda depender de ellos.
 5. Caddy obtiene el certificado de `SITE_ADDRESS` y sirve el portal.
