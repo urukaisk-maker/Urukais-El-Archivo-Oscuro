@@ -208,7 +208,19 @@ make up-docs           # MkDocs en http://localhost:8000 (o DOCS_PORT si el 8000
 
 Para publicarla en `docs.urukais.com`, descomenta el bloque de documentación en `proxy/Caddyfile` y reinicia
 `proxy`. Alternativa sin servidor: el workflow de GitHub Actions (`.github/workflows/docs.yml`) construye el
-sitio y lo publica en GitHub Pages (activa Pages con origen «GitHub Actions» en los ajustes del repositorio).
+sitio y lo publica en GitHub Pages.
+
+**Activar GitHub Pages (una sola vez)**: en el repositorio, *Settings → Pages → Build and deployment* →
+*Source* = **GitHub Actions**, y guardar. Después, *Actions → Documentación (MkDocs → GitHub Pages)* →
+*Re-run jobs*. El flujo lo comprueba antes de publicar: si Pages no está activado, falla con
+
+```
+::error::GitHub Pages no está activado en este repositorio.
+::error::Ve a Settings -> Pages -> Build and deployment -> Source: «GitHub Actions» y vuelve a lanzar este flujo.
+```
+
+y no llega a la publicación. Mientras tanto, la documentación se sirve en local con `make up-docs`
+(`http://localhost:${DOCS_PORT:-8000}/`) o con Caddy en `docs.urukais.com`.
 
 ## 8. Pruebas locales sin dominio
 
