@@ -429,7 +429,7 @@ paths:
       tags: [Autenticación]
       summary: Iniciar sesión
       description: |
-        Acepta `email` o `username` (el campo que se envíe) más `password`. Si las credenciales son
+        Acepta `username`, `email` o `usuario` (alias que envía el formulario del portal) más `password`. Si las credenciales son
         incorrectas devuelve `401` con mensaje genérico (no revela qué cuentas existen).
         **Cubo de límite de tasa más estricto: 10 peticiones/minuto por IP** (`RATE_LIMIT_AUTH`).
         **Bloqueo por cuenta**: con `AUTH_MAX_FALLOS=5`, los cinco primeros fallos devuelven `401`;

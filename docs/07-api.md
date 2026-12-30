@@ -27,7 +27,7 @@
 | GET | `/api/etiquetas` | No | Etiquetas con recuento de piezas |
 | GET | `/api/estadisticas` | No | Totales, por categoría, estado y tipo |
 | POST | `/api/auth/registro` | No | Crear cuenta `{username, email, password}` → `{token, usuario}` |
-| POST | `/api/auth/login` | No | Iniciar sesión `{usuario, password}` → `{token, usuario}` |
+| POST | `/api/auth/login` | No | Iniciar sesión `{username, password}` (también `email` o `usuario`) → `{token, usuario}` |
 | GET | `/api/auth/me` | Sí | Datos de la cuenta autenticada |
 | GET | `/api/favoritos` | Sí | Lista de favoritos del usuario |
 | POST | `/api/favoritos/:itemId` | Sí | Añadir favorito (idempotente) |
