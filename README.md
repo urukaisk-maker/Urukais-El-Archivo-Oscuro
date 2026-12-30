@@ -159,7 +159,11 @@ node scripts/generar-datos.mjs
 Filtros de `/api/items`: `categoria`, `kind`, `status`, `anio`, `pais`, `tag`, `q`, `destacadas`, `limite`,
 `offset`. La búsqueda con `q` combina texto completo, `ILIKE` y **similitud de trigramas** para tolerar
 erratas (`TRGM_UMBRAL`, por defecto `0.3`) y ordena por título exacto → texto completo → trigramas.
-Documentación completa en `docs/07-api.md`.
+Documentación completa en `docs/07-api.md` y **contrato OpenAPI 3.1** en `docs/openapi/openapi.yaml`, con
+visor interactivo (`docs/openapi/viewer.html`, Swagger UI vendorizado, sin CDN) y tabla de endpoints en
+`docs/api.md`. Límite de tasa por IP: 60/min lectura, 10/min autenticación, 30/min escritura (`429` +
+`Retry-After`, exentas las peticiones internas sin `X-Forwarded-For`). Para comprobar que el contrato sigue
+cubriendo el backend: `python3 scripts/validar-openapi.py`.
 
 > **Instalaciones ya existentes**: tras `git pull`, aplica la migración idempotente de búsqueda con
 > `make migrar` (la 003 solo se ejecuta sola en bases de datos recién creadas).
@@ -193,7 +197,8 @@ pip install "mkdocs-material>=9.5" && mkdocs serve
 | [04 · Diseño visual](docs/04-diseno-visual.md) | Identidad, color, tipografía, wireframes |
 | [05 · Docker](docs/05-docker.md) | Contenedores, redes, volúmenes y perfiles |
 | [06 · Base de datos](docs/06-base-de-datos.md) | Modelo, índices y migraciones |
-| [07 · API](docs/07-api.md) | Endpoints y ejemplos |
+| [07 · API](docs/07-api.md) | Endpoints, filtros y ejemplos |
+| [API · Contrato OpenAPI](docs/api.md) | Contrato OpenAPI 3.1, visor Swagger UI y mantenimiento |
 | [08 · Multimedia](docs/08-multimedia.md) | Jellyfin, FFmpeg, derechos y cámara sonora |
 | [09 · Seguridad](docs/09-seguridad.md) | Autenticación, secretos, red y hardening |
 | [10 · Despliegue](docs/10-despliegue.md) | Instalación, DNS, HTTPS y publicación |

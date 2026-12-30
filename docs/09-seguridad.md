@@ -73,7 +73,7 @@ El contenedor `dark-web` (nginx) repite las cabeceras básicas como segunda lín
 
 | Medida | Prioridad |
 |---|---|
-| Limitación de tasa de login (`express-rate-limit`) y bloqueo temporal por IP | Alta |
+| Bloqueo temporal por cuenta/IP tras N fallos (backoff), sobre el límite de tasa ya activo (§ 9) | Media |
 | CSP estricta en el portal (`default-src 'self'; … fonts.googleapis.com/fonts.gstatic.com`) | Alta |
 | Rotación de logs (logrotate o `json-file` con límites) | Media |
 | `fail2ban` sobre los logs de Caddy/nginx | Media |
@@ -93,13 +93,79 @@ El contenedor `dark-web` (nginx) repite las cabeceras básicas como segunda lín
 - Las preferencias de sonido y Modo Noche viven solo en el navegador (`localStorage`).
 - El registro abierto no exige correo real; el correo solo se usa como identificador alternativo.
 
-## 9. Registro y auditoría
+## 9. Límite de tasa por IP
+
+Módulo propio (`backend/src/rate-limit.js`), sin dependencias externas, montado en `server.js` con
+`app.use('/api', limitadorTasa)` **antes** de las rutas y de la autenticación.
+
+| Cubo | Rutas | Límite por defecto | Variable de entorno |
+|---|---|---|---|
+| `lectura` | `GET /api`, `/salud`, `/categorias`, `/items`, `/items/:slug`, `/busqueda`, `/etiquetas`, `/estadisticas`, `/auth/me`, `/favoritos`, `/historial` | 60/min | `RATE_LIMIT_LECTURA` |
+| `auth` | `POST /auth/login`, `POST /auth/registro` | 10/min | `RATE_LIMIT_AUTH` |
+| `escritura` | `POST`/`DELETE /favoritos/:itemId`, `POST /historial/:itemId` | 30/min | `RATE_LIMIT_ESCRITURA` |
+
+### Comportamiento
+
+- **Ventana deslizante de 60 s** por IP y cubo: se guardan las marcas de tiempo (ms) de cada
+  petición y se descartan las que salen de la ventana. No hay contadores por minuto fijo.
+- **IP real**: se toma el primer valor de `X-Forwarded-For`, que escribe Caddy. Si la cabecera no
+  existe, la petición viene de otro contenedor de la pila (healthcheck de Docker, portal, pruebas
+  internas) y **no se limita**.
+- **Al superar el límite**: `429` con `{ "error": "demasiadas_peticiones", "mensaje": "…" }` y las
+  cabeceras `Retry-After`, `RateLimit-Limit`, `RateLimit-Remaining: 0` y `RateLimit-Reset`.
+  Las peticiones rechazadas **no** cuentan para la ventana, así que esperar un minuto restaura el cupo.
+- **Cabeceras informativas** en las respuestas correctas: `RateLimit-Limit` y `RateLimit-Remaining`.
+- **Memoria acotada**: el mapa de IPs se poda cada 60 s (intervalos sin actividad, `unref`, no
+  impide apagar el contenedor) y se fuerza la poda si supera `MAX_CLAVES` (5000). Un ataque
+  distribuido con miles de IPs no agota la memoria.
+- **Registro**: cada rechazo deja una línea `[rate-limit] IP · cubo X · n/limite → 429 (reintento en N s)`
+  en la consola del contenedor `dark-api`.
+
+### Configuración
+
+```bash
+# .env (ya presentes en .env.example y en docker-compose.yml)
+RATE_LIMIT_LECTURA=60
+RATE_LIMIT_AUTH=10
+RATE_LIMIT_ESCRITURA=30
+
+docker compose up -d          # las variables se inyectan en dark-api
+```
+
+Valores no numéricos, cero o negativos se descartan y se usa el valor por defecto del cubo.
+Los límites son enteros de peticiones por minuto.
+
+### Qué protege y qué no
+
+| Riesgo | ¿Mitigado? |
+|---|---|
+| Fuerza bruta de contraseñas desde una IP | Sí: 10 intentos/min en login y registro |
+| Scraping masivo del catálogo | Parcial: 60 peticiones/min por IP (cada una puede traer hasta 200 piezas) |
+| Registro masivo de cuentas | Parcial: 10 registros/min por IP; sin verificación de correo ni CAPTCHA |
+| Bots con IP rotativas | No: el límite es por IP; el bloqueo por cuenta (backoff) queda pendiente (§ 6) |
+| Falsificación de `X-Forwarded-For` | No aplica en la red actual: solo Caddy publica 80/443 y la API queda en `127.0.0.1:3000` + red interna `red_archivo`; si algún día la API se publica directamente, el límite debe revisarse |
+
+### Monitorización
+
+```bash
+# Rechazos recientes con IP, cubo y espera
+docker compose logs --tail=50 api | grep 'rate-limit'
+
+# Contador de rechazos desde el último reinicio del contenedor
+docker compose logs api | grep -c '→ 429'
+```
+
+Si aparece un 429 sostenido en `/api/salud` visto desde fuera, algo está llamando al endpoint
+público en bucle: el healthcheck de Docker va por la red interna y no se limita. La prueba
+manual del límite está en `07-api.md` § 8.
+
+## 10. Registro y auditoría
 
 - La API registra cada petición en la consola del contenedor (`docker compose logs api`).
 - Los errores no controlados se escriben en `stderr` con marca `[api]`.
 - Se recomienda conservar los registros al menos 30 días.
 
-## 10. Lista de comprobación previa a publicar
+## 11. Lista de comprobación previa a publicar
 
 - [ ] `JWT_SECRET` y `POSTGRES_PASSWORD` únicos y robustos.
 - [ ] Contraseña de `admin` cambiada tras el primer arranque.
@@ -107,6 +173,7 @@ El contenedor `dark-web` (nginx) repite las cabeceras básicas como segunda lín
 - [ ] DNS de `terror.urukais.com` apuntando al servidor.
 - [ ] Firewall con solo 80/443 abiertos.
 - [ ] `https://terror.urukais.com/api/salud` responde `estado: ok`.
+- [ ] Límite de tasa comprobado: 10 `401` y luego `429` con `Retry-After` en login (§ 9).
 - [ ] Cabecera HSTS presente.
 - [ ] `scripts/backup.sh` ejecutado y copia verificada.
 - [ ] Contenido alojado revisado en cuanto a derechos de autor.
