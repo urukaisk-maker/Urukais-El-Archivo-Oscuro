@@ -9,6 +9,12 @@
   <meta property="og:title" content="URUKAIS — El Archivo Oscuro">
   <meta property="og:description" content="Un archivo prohibido de terror, misterio y horror documental.">
   <meta property="og:type" content="website">
+  <meta property="og:image" content="https://terror.urukais.com/img/og-cover.jpg">
+  <meta property="og:image:width" content="1672">
+  <meta property="og:image:height" content="941">
+  <meta property="og:image:alt" content="URUKAIS — El Archivo Oscuro: catedral en ruinas con la puerta entreabierta y luz de sangre">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:image" content="https://terror.urukais.com/img/og-cover.jpg">
   <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -206,11 +212,42 @@
             <input type="range" id="cam-volumen" min="0" max="100" value="35">
             <span id="cam-volumen-valor">35</span>
           </div>
+          <button type="button" class="boton boton-fantasma" id="cam-modular-toggle" aria-expanded="false" aria-controls="cam-modular-panel">Modular</button>
+        </div>
+
+        <!-- Modular: slider «Sombra» + XY pad (Tensión / Inestabilidad) -->
+        <div class="camara-modular" id="cam-modular-panel">
+          <div class="camara-modular-cabecera">
+            <span class="camara-modular-titulo">Modular el ambiente</span>
+            <button type="button" class="boton-enlace" id="cam-modular-cerrar">Ocultar</button>
+          </div>
+          <div class="camara-modular-rejilla">
+            <div class="mod-sombra">
+              <label for="cam-sombra">Sombra</label>
+              <input type="range" id="cam-sombra" min="0" max="100" step="1" value="0" aria-describedby="cam-sombra-ayuda">
+              <span id="cam-sombra-valor">0</span>
+              <p class="mod-ayuda" id="cam-sombra-ayuda">0 · Archivo limpio — 100 · Abismo</p>
+            </div>
+            <div class="mod-xy">
+              <div class="mod-xy-cabecera">
+                <span class="mod-xy-eje">Tensión</span>
+                <span class="mod-xy-valor" id="cam-xy-valor">50 / 50</span>
+                <span class="mod-xy-eje">Inestabilidad</span>
+              </div>
+              <div class="pad-xy" id="cam-pad" role="slider" tabindex="0"
+                   aria-label="Tensión (horizontal) e inestabilidad (vertical)"
+                   aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" aria-valuetext="Tensión 50, inestabilidad 50">
+                <span class="pad-xy-punto" id="cam-pad-punto"></span>
+              </div>
+              <button type="button" class="boton-enlace" id="cam-pad-centrar">Centrar</button>
+            </div>
+          </div>
         </div>
 
         <p class="camara-nota">
           La música se sintetiza en vivo en tu navegador (Web Audio API): sin archivos, sin descargas y sin derechos de terceros.
           Nunca suena sin tu permiso y recuerda tu preferencia en este dispositivo. El <strong>Modo Noche</strong> cambia el ambiente automáticamente.
+          Con <strong>Sombra</strong> y el <strong>XY pad</strong> puedes deformar el ambiente en tiempo real: de <em>Archivo</em> a <em>Abismo</em>.
         </p>
       </div>
 

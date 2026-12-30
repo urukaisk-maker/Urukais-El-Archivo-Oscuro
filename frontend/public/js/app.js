@@ -723,6 +723,16 @@ function conectarAudio() {
   const valorCamara = $('#cam-volumen-valor');
   const estadoCamara = $('#cam-estado');
   const botonesPreset = $$('.preset[data-preset]');
+  // Modular: slider «Sombra» + XY pad
+  const rangoSombra = $('#cam-sombra');
+  const valorSombra = $('#cam-sombra-valor');
+  const pad = $('#cam-pad');
+  const puntoPad = $('#cam-pad-punto');
+  const valorXY = $('#cam-xy-valor');
+  const botonCentrar = $('#cam-pad-centrar');
+  const botonModular = $('#cam-modular-toggle');
+  const panelModular = $('#cam-modular-panel');
+  const botonCerrarModular = $('#cam-modular-cerrar');
 
   const reflejar = () => {
     const activo = motor.estaActivo;
@@ -756,6 +766,29 @@ function conectarAudio() {
     for (const boton of botonesPreset) {
       boton.classList.toggle('activo', boton.dataset.preset === motor.predefinidoActual);
     }
+
+    // Modular: Sombra y XY pad (visibles siempre; deshabilitados si el sonido está apagado)
+    const sombra = Math.round(motor.sombraActual);
+    const { x, y } = motor.xyActual;
+    rangoSombra.value = String(sombra);
+    valorSombra.textContent = String(sombra);
+    puntoPad.style.left = `${x}%`;
+    puntoPad.style.bottom = `${y}%`;
+    valorXY.textContent = `${Math.round(x)} / ${Math.round(y)}`;
+    pad.setAttribute('aria-valuenow', String(Math.round(x)));
+    pad.setAttribute('aria-valuetext', `Tensión ${Math.round(x)}, inestabilidad ${Math.round(y)}`);
+
+    rangoSombra.disabled = !activo;
+    pad.classList.toggle('inactivo', !activo);
+    pad.setAttribute('aria-disabled', String(!activo));
+    const aviso = 'Activa la cámara sonora para modular';
+    if (activo) {
+      rangoSombra.removeAttribute('title');
+      pad.removeAttribute('title');
+    } else {
+      rangoSombra.title = aviso;
+      pad.title = aviso;
+    }
   };
 
   const alternar = () => {
@@ -778,6 +811,60 @@ function conectarAudio() {
   for (const boton of botonesPreset) {
     boton.addEventListener('click', () => motor.fijarPredefinido(boton.dataset.preset));
   }
+
+  // Slider «Sombra»
+  rangoSombra.addEventListener('input', (evento) => {
+    motor.fijarSombra(Number(evento.target.value));
+  });
+
+  // XY pad: ratón y táctil (Pointer Events) + teclado
+  let arrastrandoPad = false;
+  const aplicarPadDesdeEvento = (evento) => {
+    const rect = pad.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const x = ((evento.clientX - rect.left) / rect.width) * 100;
+    const y = ((rect.bottom - evento.clientY) / rect.height) * 100;
+    motor.fijarXY(x, y);
+  };
+  pad.addEventListener('pointerdown', (evento) => {
+    if (!motor.estaActivo) return;
+    arrastrandoPad = true;
+    try { pad.setPointerCapture(evento.pointerId); } catch { /* sin captura: seguimos con pointermove */ }
+    aplicarPadDesdeEvento(evento);
+  });
+  pad.addEventListener('pointermove', (evento) => {
+    if (arrastrandoPad) aplicarPadDesdeEvento(evento);
+  });
+  const soltarPad = () => { arrastrandoPad = false; };
+  pad.addEventListener('pointerup', soltarPad);
+  pad.addEventListener('pointercancel', soltarPad);
+  pad.addEventListener('keydown', (evento) => {
+    if (!motor.estaActivo) return;
+    const paso = evento.shiftKey ? 10 : 5;
+    const { x, y } = motor.xyActual;
+    let nx = x;
+    let ny = y;
+    switch (evento.key) {
+      case 'ArrowLeft': nx -= paso; break;
+      case 'ArrowRight': nx += paso; break;
+      case 'ArrowUp': ny += paso; break;
+      case 'ArrowDown': ny -= paso; break;
+      case 'Home': nx = 50; ny = 50; break;
+      default: return;
+    }
+    evento.preventDefault();
+    motor.fijarXY(nx, ny);
+  });
+
+  botonCentrar.addEventListener('click', () => motor.centrarXY());
+
+  // Panel modular en móvil: botón «Modular» y «Ocultar»
+  const alternarPanelModular = (visible) => {
+    panelModular.classList.toggle('abierto', visible);
+    botonModular.setAttribute('aria-expanded', String(visible));
+  };
+  botonModular.addEventListener('click', () => alternarPanelModular(!panelModular.classList.contains('abierto')));
+  botonCerrarModular.addEventListener('click', () => alternarPanelModular(false));
 
   motor.suscribir(reflejar);
   reflejar();

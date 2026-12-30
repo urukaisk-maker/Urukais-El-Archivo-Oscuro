@@ -71,7 +71,50 @@ make ps
 make salud         # curl http://127.0.0.1:3000/api/salud
 ```
 
-## 5. Verificación
+## 5. Salud de los contenedores y límites de recursos
+
+Cada servicio declara su `healthcheck` y sus límites de CPU y memoria en `docker-compose.yml`:
+
+| Servicio | Comprobación de salud | CPU | Memoria |
+|---|---|---|---|
+| `dark-db` · PostgreSQL 16 | `pg_isready -U $POSTGRES_USER -d $POSTGRES_DB` cada 10 s (5 reintentos, gracia 10 s) | 1.0 | 512M |
+| `dark-api` · Node | `GET /api/salud` cada 15 s (3 reintentos, gracia 15 s) | 0.5 | 256M |
+| `dark-web` · nginx | portada `http://127.0.0.1/` cada 30 s (3 reintentos, gracia 10 s) | 0.25 | 128M |
+| `dark-proxy` · Caddy | — | 0.25 | 128M |
+| `dark-media` · Jellyfin | — | 2.0 | 2G |
+| `dark-docs` · MkDocs | — | 0.25 | 256M |
+
+Puntos clave:
+
+- **Orden de arranque**: `dark-api` espera a que `dark-db` esté `healthy`
+  (`depends_on: dark-db: condition: service_healthy`), no solo a que el contenedor arranque. La
+  comprobación de `dark-db` usa las variables `POSTGRES_USER` y `POSTGRES_DB` del propio contenedor,
+  no valores fijos.
+- **`dark-api`** solo queda `healthy` cuando `/api/salud` responde; como ese endpoint exige conexión a
+  la base de datos, un fallo de PostgreSQL se refleja en el estado de la API.
+- **Límites**: `deploy.resources.limits` (cpus y memory) lo respeta Docker Compose v2 (≥ 2.20) en local
+  y se convierte en límites reales del contenedor. Si tu versión fuera anterior, sustituye cada bloque
+  `deploy` por las claves directas de servicio (`cpus:` y `mem_limit:`), por ejemplo `cpus: "0.5"` y
+  `mem_limit: 256M`.
+- **Jellyfin** es el más pesado porque transcodifica vídeo: 2 CPU y 2 GB por defecto. Con menos de
+  16 GB de RAM, baja a `JELLYFIN_CPUS=1.5` y `JELLYFIN_MEMORY=1.5G` en `.env` (el compose lee esas
+  variables). Deja siempre al menos 2 GB libres para el sistema.
+
+Comprobarlo:
+
+```bash
+make down && make up
+docker compose ps                                              # dark-db healthy antes de dark-api
+docker inspect dark-db --format '{{.State.Health.Status}}'    # healthy
+docker stats --no-stream                                       # consumo real frente a los límites
+```
+
+En Portainer, la ficha de cada contenedor muestra el estado de salud y la pestaña de estadísticas enseña
+los límites aplicados. Si un contenedor intenta superarlos, Docker lo frena en lugar de dejar que consuma
+toda la memoria del sistema.
+
+## 6. Verificación
+
 
 ```bash
 # Portal por HTTPS (esperado: 200)
@@ -91,7 +134,7 @@ En el navegador:
 3. Probar el buscador (`/`) y el Modo Noche.
 4. Activar la cámara sonora (botón de altavoz) y mover el volumen.
 
-## 6. Primer arranque: tareas posteriores
+## 7. Primer arranque: tareas posteriores
 
 ### Cambiar la contraseña de `admin`
 
@@ -138,7 +181,7 @@ Para publicarla en `docs.urukais.com`, descomenta el bloque de documentación en
 `proxy`. Alternativa sin servidor: el workflow de GitHub Actions (`.github/workflows/docs.yml`) construye el
 sitio y lo publica en GitHub Pages (activa Pages con origen «GitHub Actions» en los ajustes del repositorio).
 
-## 7. Pruebas locales sin dominio
+## 8. Pruebas locales sin dominio
 
 ```bash
 # En .env:  SITE_ADDRESS=:80
@@ -148,7 +191,7 @@ docker compose up -d --build
 
 Caddy servirá HTTP plano (sin certificados) mientras `SITE_ADDRESS` empiece por `:`.
 
-## 8. Actualizar el proyecto
+## 9. Actualizar el proyecto
 
 ```bash
 git pull
@@ -163,7 +206,7 @@ docker compose down -v              # ¡borra la base de datos!
 docker compose up -d --build
 ```
 
-## 9. Rollback
+## 10. Rollback
 
 ```bash
 git log --oneline -5
@@ -173,7 +216,7 @@ docker compose up -d --build
 
 Si el problema está en los datos, restaura la última copia con `psql` (ver 11 · Mantenimiento).
 
-## 10. Resumen de URLs
+## 11. Resumen de URLs
 
 | Servicio | URL |
 |---|---|

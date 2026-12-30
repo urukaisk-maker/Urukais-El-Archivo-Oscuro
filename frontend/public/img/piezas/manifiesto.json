@@ -1,5 +1,5 @@
 {
-  "notas": "Carátulas disponibles en img/piezas/<slug>.jpg. El portal lee este manifiesto y solo aplica la imagen a las piezas listadas aquí; el resto usa el fondo de su categoría.",
+  "notas": "Carátulas disponibles en img/piezas/<slug>.jpg (20 de 20). El portal lee este manifiesto y solo aplica la imagen a las piezas listadas aquí; el resto usa el fondo de su categoría.",
   "piezas": [
     "expediente-001-el-hotel-del-cerro",
     "expediente-002-hospital-san-lazaro",
@@ -12,6 +12,14 @@
     "mansion-de-los-horrores-1959",
     "ultimo-hombre-sobre-la-tierra-1964",
     "video-nocturno-01-el-ascensor",
-    "video-cinta-14-octubre"
+    "video-cinta-14-octubre",
+    "video-micro-relato-la-habitacion-3",
+    "dossier-rituales-de-proteccion-popular",
+    "transcripcion-cinta-14-octubre",
+    "catalogo-expedientes-2019-2024",
+    "mitologia-la-luz-de-los-muertos",
+    "mitologia-el-lector-de-sombras",
+    "camara-archivo-ambient",
+    "camara-ventisca"
   ]
 }

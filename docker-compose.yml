@@ -16,6 +16,11 @@ name: archivo-oscuro
 x-reinicio: &reinicio
   restart: unless-stopped
 
+# Límites de recursos: cada servicio declara deploy.resources.limits (cpus y memory).
+# Docker Compose v2 (>= 2.20) lo respeta en local y lo convierte en límites del contenedor.
+# Si tu versión de Compose fuera anterior, sustituye el bloque deploy por las claves
+# directas de servicio:  cpus: "0.25"  y  mem_limit: 128M
+
 services:
   # --------------------------------------------------------------------------
   # dark-proxy · Puerta de entrada (Caddy: HTTPS automático + reparto de rutas)
@@ -38,6 +43,11 @@ services:
     depends_on:
       - web
       - api
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
     networks:
       - red_archivo
 
@@ -48,6 +58,18 @@ services:
     <<: *reinicio
     build: ./frontend
     container_name: dark-web
+    healthcheck:
+      # Sirve la portada: cualquier 2xx/3xx cuenta como vivo (wget devuelve 0)
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1/ >/dev/null 2>&1 || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
     networks:
       - red_archivo
 
@@ -75,6 +97,18 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    healthcheck:
+      # Solo verde si /api/salud responde (y esa respuesta exige base de datos conectada)
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/api/salud >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
     networks:
       - red_archivo
 
@@ -100,6 +134,11 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 512M
     networks:
       - red_archivo
 
@@ -121,6 +160,13 @@ services:
     ports:
       # Solo localhost. El acceso público va por Caddy (bloque comentado en Caddyfile).
       - "127.0.0.1:8096:8096"
+    deploy:
+      resources:
+        limits:
+          # Jellyfin transcodifica vídeo: 2 CPU y 2 GB por defecto.
+          # Con menos de 16 GB de RAM, baja a JELLYFIN_CPUS=1.5 y JELLYFIN_MEMORY=1.5G en .env
+          cpus: "${JELLYFIN_CPUS:-2.0}"
+          memory: ${JELLYFIN_MEMORY:-2G}
     networks:
       - red_archivo
 
@@ -134,6 +180,11 @@ services:
     command: ["serve", "-a", "0.0.0.0:8000", "--no-livereload"]
     volumes:
       - .:/docs:ro
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
     networks:
       - red_archivo
 

@@ -135,7 +135,13 @@ ni marcas de agua) y viven en `frontend/public/img/`. Se sirven desde `dark-web`
 |---|---|---|---|
 | Portada rotativa (3 capas) | `img/hero-archivo.jpg`, `img/hero-2.jpg`, `img/hero-3.jpg` | 1672×941 · 245–310 KB | 3 de 3 |
 | Banners de sección (6) | `img/secciones/<slug>.jpg` | 1672×941 · 185–271 KB | 6 de 6 |
-| Carátulas por pieza | `img/piezas/<slug>.jpg` + `manifiesto.json` | 1672×941 · ~250 KB | 2 de 20 (se completa por tandas) |
+| Carátulas por pieza | `img/piezas/<slug>.jpg` + `manifiesto.json` | 1672×941 · 153–325 KB | 20 de 20 |
+| Portada social (OG/Twitter) | `img/og-cover.jpg` | 1672×941 · 296 KB | 1 de 1 |
+
+El banco completo ronda los **7 MB** y se sirve estático desde `dark-web` (nginx) con caché larga. La
+portada social (`og-cover.jpg`) es la única que lleva tipografía —el wordmark *URUKAIS* en la esquina
+inferior derecha— porque su uso es Open Graph/Twitter (`og:image` y `twitter:image` en `index.html`);
+el resto del banco va sin texto para que los recortes responsivos nunca corten letras.
 
 ### Portada rotativa
 
@@ -162,6 +168,8 @@ carátula siguen usando el fondo por categoría de siempre. Para añadir una car
 2. Añadir el slug al array `piezas` de `img/piezas/manifiesto.json`.
 3. Nada más: ni HTML ni CSS ni backend. Si se elimina la imagen, el manifiesto deja de listarla y el
    portal vuelve al fondo de categoría sin romperse.
+
+Las 20 piezas del catálogo tienen ya su carátula (una por slug, verificado contra `catalogo.json`).
 
 ### Convenciones para imágenes nuevas
 

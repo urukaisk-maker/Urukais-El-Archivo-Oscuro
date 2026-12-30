@@ -111,6 +111,12 @@ Urukais-El-Archivo-Oscuro/
 | `dark-media` | `jellyfin/jellyfin:12.4` | 8096 | Reproducción multimedia (perfil `media`) |
 | `dark-docs` | `squidfunk/mkdocs-material` | 8000 | Documentación (perfil `docs`) |
 
+Todos los servicios llevan **healthcheck** (`dark-db` con `pg_isready`, `dark-api` con `/api/salud`,
+`dark-web` con la portada) y **límites de CPU y memoria** en `deploy.resources.limits`. `dark-api` espera a
+que `dark-db` esté `healthy` (`condition: service_healthy`). Jellyfin admite ajuste con `JELLYFIN_CPUS` y
+`JELLYFIN_MEMORY` (2 CPU / 2 GB por defecto; con menos de 16 GB de RAM, 1.5 / 1.5G). Detalle y comprobación
+en `docs/10-despliegue.md` § 5.
+
 ## Catálogo inicial
 
 El seed incluye **20 piezas** (4 expedientes, 6 películas de dominio público, 3 vídeos propios, 3 documentos,
@@ -144,6 +150,10 @@ Filtros de `/api/items`: `categoria`, `kind`, `status`, `anio`, `pais`, `tag`, `
 
 - La **cámara sonora** sintetiza el ambiente en el navegador (Web Audio): dron, viento, órgano y latido, con
   mezclas *Archivo*, *Niebla*, *Órgano* y *Latido*.
+- **Modular**: slider **Sombra** (0–100; filtro paso bajo maestro 8000 → 400 Hz exponencial + distorsión
+  0 → 0,35) y **XY pad** (*Tensión* 0,05–2 Hz exponencial en un LFO; *Inestabilidad* 0–40 cents lineales),
+  con tabla de mapeo por ambiente, transiciones suaves de 50/80 ms y persistencia en `urukais.camara.sombra`
+  y `urukais.camara.xy`. Deshabilitados si el sonido está apagado; se restauran al recargar.
 - Nunca suena sin un gesto del usuario; recuerda volumen y ambiente en `localStorage`.
 - El **Modo Noche** oscurece y enfría el portal y, si el sonido está activo, cambia al ambiente «Noche».
 
