@@ -77,7 +77,13 @@ ok "carátulas en el repositorio: ${EN_REPO} (20 esperadas)"
 # --- 3) Documentación (contenedor dark-docs, ./docs montado en solo lectura) --
 echo
 echo "[3/5] Documentación · http://localhost:${DOCS_PUERTO}"
-CODIGO_DOCS="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${DOCS_PUERTO}/" 2>/dev/null || true)"
+# Tras reiniciar dark-docs, MkDocs tarda ~15-20 s en reconstruir antes de abrir el puerto.
+CODIGO_DOCS=""
+for _intento in $(seq 1 12); do
+  CODIGO_DOCS="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${DOCS_PUERTO}/" 2>/dev/null || true)"
+  [[ "$CODIGO_DOCS" == "200" ]] && break
+  sleep 2
+done
 if [[ "$CODIGO_DOCS" == "200" ]]; then
   ok "la documentación responde 200 en el puerto ${DOCS_PUERTO}"
 else
