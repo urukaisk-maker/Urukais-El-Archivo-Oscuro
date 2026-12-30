@@ -49,6 +49,10 @@ También puedes iniciar sesión con `admin` y usar la API para futuras gestiones
 
 - Solo `80/tcp`, `443/tcp` y `443/udp` están publicados en el host.
 - La API escucha en la red interna y en `127.0.0.1:3000`; Jellyfin en `127.0.0.1:8096`.
+- Grafana (`127.0.0.1:3002`) y Adminer (`127.0.0.1:8081`) solo existen con sus perfiles y nunca se
+  publican en `0.0.0.0`: no tienen bloque en `proxy/Caddyfile`.
+- Prometheus no publica ningún puerto; solo lo alcanza Grafana por la red interna.
+- `GET /metrics` no está enrutado por Caddy: es un endpoint interno de la API, no público.
 - Firewall del servidor (UFW en Garuda): permitir únicamente 80 y 443.
 
 ```bash
@@ -153,6 +157,11 @@ docker compose logs --tail=50 api | grep 'rate-limit'
 
 # Contador de rechazos desde el último reinicio del contenedor
 docker compose logs api | grep -c '→ 429'
+
+# Contador exacto (acumulado desde el arranque de la API)
+curl -s http://127.0.0.1:3000/metrics | grep 'archivo_rechazos_429_total'
+# Reparto por clase de estado (2xx / 4xx / 5xx) y rutas más pedidas
+curl -s http://127.0.0.1:3000/metrics | grep 'archivo_peticiones_por_estado\|archivo_peticiones_total'
 ```
 
 Si aparece un 429 sostenido en `/api/salud` visto desde fuera, algo está llamando al endpoint
@@ -242,6 +251,8 @@ El id de `users` se consulta con `SELECT id, username FROM users;`.
 ```bash
 docker compose logs --tail=50 api | grep '\[bloqueo\]'
 ```
+
+El contador `archivo_rechazos_429_total` de `/metrics` suma también los 429 por bloqueo de cuenta.
 
 La prueba manual está en `07-api.md` § 9.
 

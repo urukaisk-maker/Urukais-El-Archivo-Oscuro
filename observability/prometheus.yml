@@ -1,0 +1,21 @@
+# ============================================================================
+# URUKAIS — EL ARCHIVO OSCURO · observability/prometheus.yml
+# Configuración de Prometheus para el perfil «observability».
+# Solo se usa dentro de la red red_archivo: no se publica ningún puerto.
+# ============================================================================
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    stack: archivo-oscuro
+
+scrape_configs:
+  - job_name: archivo-api
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["api:3000"]
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

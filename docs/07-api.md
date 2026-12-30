@@ -34,6 +34,12 @@
 | DELETE | `/api/favoritos/:itemId` | Sí | Quitar favorito (`204`) |
 | GET | `/api/historial` | Sí | Últimas 50 piezas consultadas con progreso |
 | POST | `/api/historial/:itemId` | Sí | Guardar progreso `{progreso: 0-100}` |
+| GET | `/metrics` | No | Métricas Prometheus de la API (fuera de `/api`, no la publica Caddy) |
+
+> Las métricas son contadores en memoria del proceso (se reinician al reiniciar el contenedor):
+> `archivo_peticiones_total{metodo,ruta}`, `archivo_peticiones_por_estado{estado}`,
+> `archivo_rechazos_429_total`, `archivo_api_arranque_segundos` y `archivo_api_info{version}`.
+> Solo las lee el perfil `observability` (Prometheus scrapea `api:3000/metrics` cada 15 s).
 
 ## 3. Filtros del catálogo (`GET /api/items`)
 
@@ -231,6 +237,7 @@ curl -s 'https://terror.urukais.com/api/estadisticas'
 ## 7. Próximos pasos
 
 - Bloqueo temporal por IP tras N intentos fallidos (backoff) además del límite de tasa (§ 8).
+- Históricas de métricas (Prometheus + Grafana, perfil `observability`): ver `13-operacion-visual.md` § 7.5.
 - Rutas de administración para `archivista`/`admin` (alta y edición de piezas).
 - Mantener el contrato OpenAPI al día: procedimiento en `api.md` § 8 y
   `python3 scripts/validar-openapi.py`.

@@ -346,6 +346,30 @@ y su nota de seguridad.
 - **También el servicio**: `docker compose --profile monitorizacion stop dark-monitor` (o el perfil
   que corresponda). `docker compose down` sin perfiles no toca los servicios con perfil activo.
 
+### Perfiles internos: `observability` y `dev`
+
+Dos perfiles más viven en el mismo `docker-compose.yml`, pero **no son subdominios** ni se publican:
+son herramientas de operación que se levantan solo cuando las necesitas y se escuchan en `127.0.0.1`.
+
+| Perfil | Servicios | Puerto local | Para qué | Volúmenes |
+|---|---|---|---|---|
+| `observability` | `prometheus` + `grafana` | `127.0.0.1:3002` (Grafana) | Métricas de la API: peticiones por ruta, clases de estado, rechazos 429, uptempo | `prometheus_data`, `grafana_data` |
+| `dev` | `adminer` | `127.0.0.1:8081` | Inspector de la base de datos (`db` interno) | ninguno (cliente sin estado) |
+
+```bash
+make up-observabilidad      # = docker compose --profile observability up -d
+make up-dev                 # = docker compose --profile dev up -d
+docker compose ps           # muestra dark-prometheus, dark-grafana, dark-adminer
+```
+
+- `docker compose up -d` **no** arranca ninguno de los dos: hacen falta sus perfiles.
+- `docker compose --profile observability down` (o `stop dark-prometheus dark-grafana`) los apaga sin
+  tocar el resto; los datos siguen en `prometheus_data` y `grafana_data`.
+- Grafana pide usuario y contraseña (`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` en `.env`):
+  cámbialos antes de levantarlo.
+- Ninguno tiene bloque en `proxy/Caddyfile`: si algún día quieres publicar Grafana, hazlo igual que en
+  § 10 (subdominio + DNS + bloque descomentado), con contraseña robusta.
+
 ## 11. Rollback
 
 ```bash
@@ -369,4 +393,6 @@ Si el problema está en los datos, restaura la última copia con `psql` (ver 11 
 | Solicitudes (Seerr, opcional) | <https://solicitudes.urukais.com> (bloque comentado en `proxy/Caddyfile`) |
 | Estadísticas (Jellystat, opcional) | <https://estadisticas.urukais.com> (bloque comentado en `proxy/Caddyfile`) |
 | Monitorización (Uptime Kuma, opcional) | <https://estado.urukais.com> (bloque comentado en `proxy/Caddyfile`) |
+| Grafana (perfil `observability`, opcional) | <http://localhost:3002> (solo red local del servidor) |
+| Adminer (perfil `dev`, opcional) | <http://localhost:8081> (solo red local del servidor) |
 | Repositorio | <https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro> |

@@ -1,0 +1,51 @@
+{
+  "title": "URUKAIS · API del archivo",
+  "uid": "archivo-api",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "30s",
+  "time": { "from": "now-1h", "to": "now" },
+  "tags": ["urukais", "api"],
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Peticiones por segundo (top rutas)",
+      "gridPos": { "h": 9, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "topk(6, sum by (ruta, metodo) (rate(archivo_peticiones_total[5m])))",
+          "legendFormat": "{{metodo}} {{ruta}}"
+        }
+      ]
+    },
+    {
+      "type": "timeseries",
+      "title": "Respuestas por clase de estado",
+      "gridPos": { "h": 9, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (estado) (rate(archivo_peticiones_por_estado[5m]))",
+          "legendFormat": "{{estado}}"
+        }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Rechazos 429 (límite de tasa / bloqueo)",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 9 },
+      "targets": [
+        { "refId": "A", "expr": "increase(archivo_rechazos_429_total[1h])", "legendFormat": "429 en 1 h" }
+      ]
+    },
+    {
+      "type": "stat",
+      "title": "Uptime de la API",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 9 },
+      "targets": [
+        { "refId": "A", "expr": "archivo_api_arranque_segundos", "legendFormat": "segundos" }
+      ]
+    }
+  ]
+}

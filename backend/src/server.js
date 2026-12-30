@@ -15,6 +15,7 @@ import routerAuth from './routes/auth.js';
 import routerUsuario from './routes/usuario.js';
 import routerEstadisticas from './routes/estadisticas.js';
 import { limitadorTasa } from './rate-limit.js';
+import { registrarPeticion, textoMetricas } from './metricas.js';
 
 const app = express();
 const PUERTO = Number(process.env.PORT || 3000);
@@ -48,6 +49,9 @@ app.use((req, res, next) => {
   const inicio = Date.now();
   res.on('finish', () => {
     console.log(`${req.method} ${req.originalUrl} → ${res.statusCode} (${Date.now() - inicio} ms)`);
+    // Métricas para Prometheus: se excluye /metrics para no contar su propio raspado.
+    const ruta = req.originalUrl.split('?')[0];
+    if (ruta !== '/metrics') registrarPeticion(req.method, ruta, res.statusCode);
   });
   next();
 });
@@ -82,6 +86,7 @@ app.get('/api', (_req, res) => {
       'POST /api/favoritos/:itemId',
       'DELETE /api/favoritos/:itemId',
       'GET  /api/historial',
+      'GET  /metrics (métricas Prometheus, solo red interna)',
       'POST /api/historial/:itemId',
     ],
   });
@@ -92,6 +97,14 @@ app.use('/api', routerCatalogo);
 app.use('/api/auth', routerAuth);
 app.use('/api', routerUsuario);
 app.use('/api', routerEstadisticas);
+
+/* ------------------------------------------------------------------ */
+/* Métricas para Prometheus (fuera de /api: Caddy no las publica)      */
+/* ------------------------------------------------------------------ */
+app.get('/metrics', (_req, res) => {
+  res.set('Content-Type', 'text/plain; version=0.0.4; charset=utf-8');
+  res.send(textoMetricas());
+});
 
 /* ------------------------------------------------------------------ */
 /* 404 y errores                                                       */
