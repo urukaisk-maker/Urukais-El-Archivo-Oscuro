@@ -76,7 +76,9 @@ up-monitorizacion:
 # Necesario tras actualizar el repositorio: /docker-entrypoint-initdb.d solo
 # ejecuta los .sql cuando el volumen de PostgreSQL se crea por primera vez.
 migrar:
+	@$(COMPOSE) up -d db
 	@$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/003_busqueda_trgm.sql'
+	@$(COMPOSE) exec -T db sh -c 'test -f /docker-entrypoint-initdb.d/004_bloqueo_cuentas.sql || { echo "ERROR: falta 004_bloqueo_cuentas.sql en el contenedor db (revisa el montaje en docker-compose.yml)"; exit 1; }'
 	@$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/004_bloqueo_cuentas.sql'
 
 down:
