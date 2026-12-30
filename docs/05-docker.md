@@ -36,6 +36,11 @@ Todo el sistema se define en un único `docker-compose.yml` (raíz del repositor
   cuando se activa su perfil. El puerto de la documentación se puede cambiar con `DOCS_PORT` (`.env`)
   si el 8000 está ocupado en el host.
 
+`make doctor` comprueba también ese puerto (lee `DOCS_PORT` de `.env`, 8000 por defecto) y distingue
+si lo ocupa `dark-docs`, otro contenedor (te dice cuál) o un proceso del host, en cuyo caso sugiere
+un puerto alternativo. `make up-docs` espera a que MkDocs termine de construir antes de comprobar la
+respuesta, y `make salud` reintenta durante 30 s mientras arranca la API.
+
 ## 3. Volúmenes
 
 | Volumen | Montaje | Contenido |
