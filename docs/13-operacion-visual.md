@@ -278,7 +278,11 @@ respuesta, cuántos `429` lleva y cuánto tiempo lleva levantada.
    Prometheus las scrapea cada 15 s en `api:3000/metrics` según `observability/prometheus.yml`. Verifica
    que el target está arriba: `docker compose logs prometheus | grep -i error` (debe quedar vacío) y en
    <http://localhost:3002> → *Explore* → busca `archivo_peticiones_total`.
-3. Abre <http://localhost:3002> y entra con `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` de `.env`.
+3. La interfaz va en **español** (`GF_USERS_DEFAULT_LANGUAGE=es-ES`) y la portada es el panel del archivo
+   (`GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH`), no la bienvenida en inglés. Si algún día se ve en
+   inglés, avatar → *Profile* → *Preferences* → *Language* → **Español** (la preferencia del usuario manda
+   sobre el valor por defecto) y recarga con Ctrl+F5.
+   Abre <http://localhost:3002> y entra con `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` de `.env`.
    Si tu `.env` no tiene esas variables, valen las del Compose: `admin` / `cambia-esta-clave-de-grafana`.
    **Ojo**: Grafana solo usa esa contraseña al crear el usuario la primera vez. Si ya levantaste el
    contenedor una vez, cambiar el `.env` no cambia la clave guardada: cámbiala desde la interfaz

@@ -390,6 +390,10 @@ services:
       GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-cambia-esta-clave-de-grafana}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # Interfaz en español (etiqueta IETF; [users] default_language)
+      GF_USERS_DEFAULT_LANGUAGE: es-ES
+      # Portada: el panel del archivo en vez de la bienvenida en inglés
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/archivo-api.json
     ports:
       # Solo localhost: para depurar. Si se publica, va por Caddy (bloque comentado).
       - "127.0.0.1:3002:3000"
@@ -424,11 +428,14 @@ services:
     profiles: ["dev"]
     environment:
       ADMINER_DEFAULT_SERVER: db
+    # Escucha explícitamente en IPv4: el healthcheck y el puerto publicado van por 127.0.0.1.
+    command: ["php", "-S", "0.0.0.0:8080", "-t", "/var/www/html"]
     ports:
       # Solo localhost: la base de datos nunca se expone fuera de la red interna.
       - "127.0.0.1:8081:8080"
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      # Comprueba que el puerto responde (Adminer es un cliente sin estado: basta TCP).
+      test: ["CMD", "php", "-r", "$s = @fsockopen('127.0.0.1', 8080, $e, $m, 2); exit($s ? 0 : 1);"]
       interval: 30s
       timeout: 5s
       start_period: 10s
