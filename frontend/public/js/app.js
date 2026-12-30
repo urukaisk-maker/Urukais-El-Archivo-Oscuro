@@ -924,8 +924,11 @@ function conectarAudio() {
 async function actualizarEstadoArchivo() {
   const el = $('#estado-archivo');
   if (!el) return;
+
+  const control = new AbortController();
+  const temporizador = setTimeout(() => control.abort(), 4000);
   try {
-    const respuesta = await fetch('/api/salud');
+    const respuesta = await fetch('/api/salud', { signal: control.signal });
     const datos = await respuesta.json().catch(() => null);
     const enLinea = respuesta.ok && datos?.estado === 'ok';
     el.dataset.estado = enLinea ? 'en-linea' : 'sin-conexion';
@@ -935,6 +938,8 @@ async function actualizarEstadoArchivo() {
   } catch {
     el.dataset.estado = 'sin-conexion';
     el.textContent = 'Sin conexión con el archivo';
+  } finally {
+    clearTimeout(temporizador);
   }
 }
 
@@ -945,6 +950,9 @@ async function actualizarEstadoArchivo() {
 async function iniciar() {
   aplicarNoche(estado.noche, { silencioso: true });
 
+  // La insignia del pie se actualiza ya, en paralelo al resto del arranque.
+  actualizarEstadoArchivo();
+
   await Promise.all([cargarCatalogo(), cargarCaratulas()]);
   renderizarSecciones();
   actualizarEstadisticasPortada();
@@ -954,8 +962,6 @@ async function iniciar() {
   conectarAudio();
 
   if (estado.token) restaurarSesion();
-
-  actualizarEstadoArchivo();
 
   // Si la URL trae un ancla, el navegador se encarga del desplazamiento
   if (estado.fuente === 'respaldo') {
