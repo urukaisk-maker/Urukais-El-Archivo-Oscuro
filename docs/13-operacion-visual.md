@@ -278,8 +278,15 @@ respuesta, cuántos `429` lleva y cuánto tiempo lleva levantada.
    Prometheus las scrapea cada 15 s en `api:3000/metrics` según `observability/prometheus.yml`. Verifica
    que el target está arriba: `docker compose logs prometheus | grep -i error` (debe quedar vacío) y en
    <http://localhost:3002> → *Explore* → busca `archivo_peticiones_total`.
-3. Abre <http://localhost:3002> y entra con `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` de `.env`
-   (por defecto `admin` / `cambia-esta-clave-de-grafana`; cámbialo antes de levantar).
+3. Abre <http://localhost:3002> y entra con `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` de `.env`.
+   Si tu `.env` no tiene esas variables, valen las del Compose: `admin` / `cambia-esta-clave-de-grafana`.
+   **Ojo**: Grafana solo usa esa contraseña al crear el usuario la primera vez. Si ya levantaste el
+   contenedor una vez, cambiar el `.env` no cambia la clave guardada: cámbiala desde la interfaz
+   (avatar → *Profile* → *Change password*) o con
+
+   ```bash
+   docker compose exec grafana grafana cli admin reset-admin-password "NuevaClaveLarga"
+   ```
 4. El panel **«URUKAIS · API del archivo»** se aprovisiona solo desde
    `observability/grafana/dashboards/archivo-api.json` (datasource `Prometheus` →
    `http://prometheus:9090`, todo por la red interna). Contiene peticiones por segundo por ruta,
