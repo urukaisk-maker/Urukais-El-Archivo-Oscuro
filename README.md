@@ -70,7 +70,7 @@ Abre <http://localhost> (o `https://terror.urukais.com` si el DNS ya apunta al s
 
 ```bash
 make up-media           # Jellyfin (servidor multimedia) en http://localhost:8096
-make up-docs            # Documentación MkDocs en http://localhost:8000
+make up-docs            # Documentación MkDocs en http://localhost:8000 (DOCS_PORT si está ocupado)
 make up-solicitudes     # Seerr (solicitudes) en http://localhost:5055 + Jellyfin
 make up-estadisticas    # Jellystat (estadísticas) en http://localhost:3000
 make up-monitorizacion  # Uptime Kuma (monitorización) en http://localhost:3001
@@ -186,7 +186,7 @@ y responde `429` + `Retry-After`.
 El expediente técnico completo (13 archivos) está en `docs/` y se sirve con MkDocs Material:
 
 ```bash
-make up-docs                     # http://localhost:8000
+make up-docs                     # http://localhost:8000 (o el DOCS_PORT que fijes en .env)
 # o sin Docker:
 pip install "mkdocs-material>=9.5" && mkdocs serve
 ```

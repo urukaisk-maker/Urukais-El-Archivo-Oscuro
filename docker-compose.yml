@@ -199,7 +199,8 @@ services:
     command: ["serve", "-a", "0.0.0.0:8000", "--no-livereload"]
     ports:
       # Solo localhost: la documentación es interna. Si se publica, va por Caddy (docs.urukais.com).
-      - "127.0.0.1:8000:8000"
+      # Si el 8000 está ocupado en el host, cambia DOCS_PORT en .env (p. ej. DOCS_PORT=8010).
+      - "127.0.0.1:${DOCS_PORT:-8000}:8000"
     volumes:
       - .:/docs:ro
     deploy:

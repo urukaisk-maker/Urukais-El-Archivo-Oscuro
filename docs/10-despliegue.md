@@ -203,7 +203,7 @@ make up-media          # levanta Jellyfin en 127.0.0.1:8096
 ### Publicar la documentación
 
 ```bash
-make up-docs           # MkDocs en http://localhost:8000
+make up-docs           # MkDocs en http://localhost:8000 (o DOCS_PORT si el 8000 está ocupado)
 ```
 
 Para publicarla en `docs.urukais.com`, descomenta el bloque de documentación en `proxy/Caddyfile` y reinicia
