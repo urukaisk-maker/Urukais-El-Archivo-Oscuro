@@ -113,7 +113,7 @@ fi
 
 # --- 5) Puertos -------------------------------------------------------------
 echo
-echo "[5/5] Puertos públicos"
+echo "[5/5] Puertos públicos y de la documentación"
 if command -v ss >/dev/null 2>&1; then
   for PUERTO in 80 443; do
     if ss -ltn 2>/dev/null | awk 'NR > 1 {print $4}' | grep -qE "[:.]${PUERTO}$"; then
@@ -124,6 +124,32 @@ if command -v ss >/dev/null 2>&1; then
   done
 else
   aviso "No se pudieron comprobar los puertos (falta ss)."
+fi
+
+# Puerto de la documentación (servicio opcional, perfil docs): DOCS_PORT en .env.
+DOCS_PUERTO="$(leer_env DOCS_PORT 2>/dev/null || true)"
+DOCS_PUERTO="${DOCS_PUERTO:-8000}"
+if [[ "$DOCS_PUERTO" =~ ^[0-9]+$ ]]; then
+  if command -v ss >/dev/null 2>&1; then
+    if ss -ltn 2>/dev/null | awk 'NR > 1 {print $4}' | grep -qE "[:.]${DOCS_PUERTO}$"; then
+      DUENO="$(docker ps --filter "publish=${DOCS_PUERTO}" --format '{{.Names}}' 2>/dev/null | head -1 || true)"
+      if [[ "$DUENO" == "dark-docs" ]]; then
+        ok "Puerto ${DOCS_PUERTO} ocupado por dark-docs (DOCS_PORT=${DOCS_PUERTO}): http://localhost:${DOCS_PUERTO}/api/"
+      elif [[ -n "$DUENO" ]]; then
+        if [[ "$DOCS_PUERTO" == "8010" ]]; then OTRO=8011; else OTRO=8010; fi
+        aviso "El puerto ${DOCS_PUERTO} lo publica el contenedor '${DUENO}', no dark-docs. Prueba DOCS_PORT=${OTRO} en .env."
+      else
+        if [[ "$DOCS_PUERTO" == "8010" ]]; then OTRO=8011; else OTRO=8010; fi
+        aviso "El puerto ${DOCS_PUERTO} está ocupado por otro proceso del host.  ·  sudo ss -ltnp | grep :${DOCS_PUERTO}  ·  o prueba DOCS_PORT=${OTRO} en .env."
+      fi
+    else
+      ok "Puerto ${DOCS_PUERTO} libre para la documentación (DOCS_PORT=${DOCS_PUERTO}, servicio opcional)"
+    fi
+  else
+    aviso "No se pudo comprobar el puerto de la documentación (${DOCS_PUERTO}; falta ss)."
+  fi
+else
+  aviso "DOCS_PORT='${DOCS_PUERTO}' no es un número. Déjalo en 8000 o elige otro puerto libre."
 fi
 
 # --- Resumen ----------------------------------------------------------------
