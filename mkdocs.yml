@@ -53,6 +53,7 @@ nav:
   - 10 · Despliegue: 10-despliegue.md
   - 11 · Mantenimiento: 11-mantenimiento.md
   - 12 · Manual de usuario: 12-manual-de-usuario.md
+  - 13 · Operación visual: 13-operacion-visual.md
 
 markdown_extensions:
   - admonition

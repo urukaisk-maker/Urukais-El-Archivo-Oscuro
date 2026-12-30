@@ -166,6 +166,7 @@ pip install "mkdocs-material>=9.5" && mkdocs serve
 | [10 · Despliegue](docs/10-despliegue.md) | Instalación, DNS, HTTPS y publicación |
 | [11 · Mantenimiento](docs/11-mantenimiento.md) | Rutinas, copias e incidencias |
 | [12 · Manual de usuario](docs/12-manual-de-usuario.md) | Guía para visitantes |
+| [13 · Operación visual](docs/13-operacion-visual.md) | Portainer, Dockge y VCompose |
 
 ## Copias de seguridad
 

@@ -32,6 +32,7 @@ Todo el sistema funciona dentro de **Docker** (Docker Compose), se publica en el
 | [10 · Despliegue](10-despliegue.md) | Instalación en Linux Garuda, DNS, HTTPS y publicación | v1.0 |
 | [11 · Mantenimiento](11-mantenimiento.md) | Rutinas, copias, actualizaciones e incidencias | v1.0 |
 | [12 · Manual de usuario](12-manual-de-usuario.md) | Guía de uso del portal para visitantes | v1.0 |
+| [13 · Operación visual](13-operacion-visual.md) | Portainer, Dockge y VCompose para gestionar los contenedores | v1.0 |
 
 ## Mapa del proyecto
 
