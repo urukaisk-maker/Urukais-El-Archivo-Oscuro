@@ -11,6 +11,11 @@ PERFIL_SOLICITUDES := --profile solicitudes
 PERFIL_ESTADISTICAS := --profile estadisticas
 PERFIL_MONITORIZACION := --profile monitorizacion
 
+# Puerto local de la documentación: DOCS_PORT en .env (8000 por defecto).
+# Se usa para esperar a que dark-docs termine de construir y abrir el puerto.
+DOCS_PUERTO := $(shell sed -n 's/^[[:space:]]*DOCS_PORT=\([0-9][0-9]*\).*/\1/p' .env 2>/dev/null | tail -1)
+DOCS_PUERTO := $(if $(DOCS_PUERTO),$(DOCS_PUERTO),8000)
+
 .PHONY: help doctor up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion migrar down down-v logs ps salud backup rebuild
 
 help:
@@ -19,7 +24,7 @@ help:
 		'  make doctor     Diagnóstico previo: Docker, permisos, .env y puertos' \
 		'  make up         Levanta la pila completa (proxy, portal, API, base de datos)' \
 		'  make up-media   Añade Jellyfin como servidor multimedia' \
-		'  make up-docs    Añade la documentación MkDocs' \
+		'  make up-docs    Añade la documentación MkDocs (espera a que responda)' \
 		'  make up-solicitudes   Añade Seerr (solicitudes) + Jellyfin' \
 		'  make up-estadisticas  Añade Jellystat (estadísticas de visionado)' \
 		'  make up-monitorizacion Añade Uptime Kuma (monitorización)' \
@@ -43,6 +48,16 @@ up-media:
 
 up-docs:
 	$(COMPOSE) $(PERFIL_DOCS) up -d
+	@echo "Esperando a que la documentación responda en http://localhost:$(DOCS_PUERTO)/ (MkDocs tarda ~20 s en construir)…"
+	@for i in $$(seq 1 45); do \
+	  codigo=$$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:$(DOCS_PUERTO)/" || true); \
+	  if [ "$$codigo" = "200" ]; then echo "Documentación lista en http://localhost:$(DOCS_PUERTO)/"; exit 0; fi; \
+	  sleep 2; \
+	done; \
+	echo "La documentación no respondió a tiempo. Revisa:"; \
+	echo "  docker compose $(PERFIL_DOCS) logs --tail=30 docs"; \
+	echo "  sudo ss -ltnp | grep :$(DOCS_PUERTO)   # ¿el puerto está libre?"; \
+	exit 1
 
 up-solicitudes:
 	$(COMPOSE) $(PERFIL_SOLICITUDES) up -d
@@ -76,7 +91,11 @@ rebuild:
 	$(COMPOSE) up -d --build --force-recreate
 
 salud:
-	@curl -fsS http://127.0.0.1:3000/api/salud || echo 'API no disponible'
+	@for i in $$(seq 1 15); do \
+	  respuesta=$$(curl -fsS http://127.0.0.1:3000/api/salud 2>/dev/null) && { echo "$$respuesta"; exit 0; }; \
+	  sleep 2; \
+	done; \
+	echo 'API no disponible tras 30 s (revisa: docker compose logs --tail=30 api)'; exit 1
 
 backup:
 	@bash scripts/backup.sh
