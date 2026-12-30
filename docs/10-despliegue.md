@@ -365,8 +365,11 @@ docker compose ps           # muestra dark-prometheus, dark-grafana, dark-admine
 - `docker compose up -d` **no** arranca ninguno de los dos: hacen falta sus perfiles.
 - `docker compose --profile observability down` (o `stop dark-prometheus dark-grafana`) los apaga sin
   tocar el resto; los datos siguen en `prometheus_data` y `grafana_data`.
-- Grafana pide usuario y contraseña (`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` en `.env`):
-  cámbialos antes de levantarlo.
+- Grafana pide usuario y contraseña (`GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` en `.env`;
+  si no están, valen `admin` / `cambia-esta-clave-de-grafana`). Esa contraseña solo se aplica **al
+  crear el usuario en el primer arranque**: si el volumen `grafana_data` ya existe, se cambia desde
+  la interfaz (avatar → *Profile* → *Change password*) o con
+  `docker compose exec grafana grafana cli admin reset-admin-password "NuevaClaveLarga"`.
 - Ninguno tiene bloque en `proxy/Caddyfile`: si algún día quieres publicar Grafana, hazlo igual que en
   § 10 (subdominio + DNS + bloque descomentado), con contraseña robusta.
 
