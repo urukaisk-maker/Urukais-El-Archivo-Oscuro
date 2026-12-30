@@ -24,13 +24,18 @@ sudo pacman -Syu docker docker-compose
 sudo systemctl enable --now docker
 
 # 3) Añadir el usuario al grupo docker (opcional, evita sudo)
-sudo usermod -aG docker "$USER"   # cerrar sesión y volver a entrar
+sudo usermod -aG docker "$USER"   # cerrar sesión y volver a entrar (o ejecutar: newgrp docker)
 
 # 4) Firewall: solo web
 sudo pacman -S ufw
 sudo ufw allow 80,443/tcp
 sudo ufw enable
 ```
+
+> **Si aparece** `permission denied while trying to connect to the docker API at unix:///var/run/docker.sock`:
+> tu usuario aún no está en el grupo `docker` (los grupos se aplican al iniciar sesión) o el servicio está
+> parado. Ejecuta `newgrp docker` y `sudo systemctl enable --now docker`, o lanza `make doctor` para que el
+> diagnóstico te lo indique.
 
 ## 3. DNS
 

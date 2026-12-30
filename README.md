@@ -50,10 +50,15 @@ git clone https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro.git
 cd Urukais-El-Archivo-Oscuro
 
 cp .env.example .env          # edita secretos: POSTGRES_PASSWORD y JWT_SECRET
+make doctor                   # diagnóstico: Docker, permisos, .env y puertos
 make up                       # docker compose up -d --build
 
 make salud                    # comprueba la API en http://127.0.0.1:3000/api/salud
 ```
+
+> Si `make up` falla con *permission denied while trying to connect to the docker API*, añade tu usuario
+> al grupo `docker` (`sudo usermod -aG docker "$USER"` + `newgrp docker`) y activa el servicio
+> (`sudo systemctl enable --now docker`). `make doctor` detecta y explica este problema.
 
 Abre <http://localhost> (o `https://terror.urukais.com` si el DNS ya apunta al servidor).
 
