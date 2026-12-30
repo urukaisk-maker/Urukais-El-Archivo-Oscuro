@@ -213,17 +213,17 @@ arrancó antes de aplicar la migración, reiníciala (`docker compose up -d`) pa
 No hay panel de administración todavía (está reservado); se hace con SQL:
 
 ```bash
+# (sustituye archivo / archivo_oscuro por POSTGRES_USER / POSTGRES_DB de tu .env)
 # Ver el estado de las cuentas con intentos registrados
-docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+docker compose exec -T db psql -U archivo -d archivo_oscuro \
   -c "SELECT clave, fallos, bloqueado_hasta, actualizado_en FROM login_lockouts ORDER BY actualizado_en DESC LIMIT 10;"
 
 # Desbloquear la cuenta del usuario «admin» (id 1) sin esperar a que expire
-docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+docker compose exec -T db psql -U archivo -d archivo_oscuro \
   -c "UPDATE login_lockouts SET fallos = 0, bloqueado_hasta = NULL, actualizado_en = now() WHERE clave = 'u:1';"
 
 # O desbloquear a todo el mundo
-docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
-  -c "DELETE FROM login_lockouts;"
+docker compose exec -T db psql -U archivo -d archivo_oscuro -c "DELETE FROM login_lockouts;"
 ```
 
 El id de `users` se consulta con `SELECT id, username FROM users;`.
