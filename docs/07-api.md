@@ -314,9 +314,10 @@ Notas:
   da los mismos `401` y, al agotar el cupo, el mismo `429` y el mismo cuerpo que la cuenta `admin`.
 - **Persistencia**: tras `docker compose restart api` el bloqueo sigue activo (el estado está en la
   tabla `login_lockouts`). Compruébalo con
-  `docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM login_lockouts;"`.
-- **Desbloqueo manual**:
-  `docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE login_lockouts SET fallos = 0, bloqueado_hasta = NULL WHERE clave = 'u:1';"`
+  `docker compose exec -T db psql -U archivo -d archivo_oscuro -c "SELECT clave, fallos, bloqueado_hasta FROM login_lockouts;"`
+  (con `archivo`/`archivo_oscuro` o los valores de `POSTGRES_USER`/`POSTGRES_DB` de tu `.env`).
+- **Desbloqueo manual** (sin esperar a que expire):
+  `docker compose exec -T db psql -U archivo -d archivo_oscuro -c "UPDATE login_lockouts SET fallos = 0, bloqueado_hasta = NULL WHERE clave = 'u:1';"`
 - **Prueba rápida con otro umbral**: en `.env`, `AUTH_MAX_FALLOS=3` y `AUTH_BLOQUEO_MIN=1`;
   `docker compose up -d`; entonces el cuarto intento ya responde `429` y el bloqueo dura 60 s.
 - **Registro**: `docker compose logs --tail=20 api | grep '\[bloqueo\]'`.
