@@ -62,6 +62,10 @@ make salud                    # comprueba la API en http://127.0.0.1:3000/api/sa
 
 Abre <http://localhost> (o `https://terror.urukais.com` si el DNS ya apunta al servidor).
 
+> **Tras un `git pull`, el portal no cambia hasta reconstruir**: el sitio estático va horneado dentro de
+> la imagen `dark-web`. Ejecuta `make up` (reconstruye `dark-web` y `dark-api`); después basta un refresco
+> normal, porque HTML/CSS/JS se revalidan (`Cache-Control: no-cache`).
+
 ### Perfiles opcionales
 
 ```bash
