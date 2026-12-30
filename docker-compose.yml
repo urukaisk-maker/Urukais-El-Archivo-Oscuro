@@ -197,6 +197,9 @@ services:
     container_name: dark-docs
     profiles: ["docs"]
     command: ["serve", "-a", "0.0.0.0:8000", "--no-livereload"]
+    ports:
+      # Solo localhost: la documentación es interna. Si se publica, va por Caddy (docs.urukais.com).
+      - "127.0.0.1:8000:8000"
     volumes:
       - .:/docs:ro
     deploy:
