@@ -1698,6 +1698,16 @@ input[type='range']::-moz-range-thumb {
   color: #e8dfc9;
 }
 
+/* Marca de versión: sirve para saber de un vistazo si el navegador tiene
+   la última construcción del portal (tras `make rebuild`). */
+.pie-version {
+  margin: 0.4rem 0 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #7d7789;
+}
+
 .pie-nota {
   max-width: 70ch;
   margin: 0 auto;
