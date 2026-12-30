@@ -18,7 +18,7 @@ PERFIL_DEV := --profile dev
 DOCS_PUERTO := $(shell sed -n 's/^[[:space:]]*DOCS_PORT=\([0-9][0-9]*\).*/\1/p' .env 2>/dev/null | tail -1)
 DOCS_PUERTO := $(if $(DOCS_PUERTO),$(DOCS_PUERTO),8000)
 
-.PHONY: help doctor verificar up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion up-observabilidad up-dev test migrar down down-v logs ps salud backup rebuild
+.PHONY: help doctor verificar up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion up-observabilidad up-dev test migrar ddns ddns-f down down-v logs ps salud backup rebuild
 
 help:
 	@printf '%s\n' \
@@ -33,6 +33,7 @@ help:
 		'  make up-observabilidad  Añade Prometheus + Grafana (métricas)' \
 		'  make up-dev       Añade Adminer (inspector de BD, solo red interna)' \
 		'  make test     Pruebas unitarias de la API (métricas)' \
+		'  make ddns     Actualiza el registro DNS (OVH DynHost) si cambia la IP pública' \
 		'  make migrar     Aplica migraciones pendientes a una BD ya creada (idempotente)' \
 		'  make down       Detiene los contenedores (conserva los datos)' \
 		'  make down-v     Detiene y ELIMINA los volúmenes (borra la base de datos)' \
@@ -82,6 +83,14 @@ up-observabilidad:
 
 up-dev:
 	$(COMPOSE) $(PERFIL_DEV) up -d
+
+# Actualiza el registro `terror.urukais.com` con la IP pública real (OVH DynHost).
+# Necesita DYNDNS_USER y DYNDNS_PASSWORD en .env. ddns-f fuerza el cambio.
+ddns:
+	@bash scripts/ddns-ovh.sh
+
+ddns-f:
+	@bash scripts/ddns-ovh.sh --forzar
 
 # Pruebas unitarias de la API (métricas en memoria). Usa el node del host si
 # está instalado; si no, las ejecuta dentro de node:22-alpine montando backend/.
