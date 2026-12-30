@@ -54,6 +54,7 @@ make doctor                   # diagnóstico: Docker, permisos, .env y puertos
 make up                       # docker compose up -d --build
 
 make salud                    # comprueba la API en http://127.0.0.1:3000/api/salud
+make verificar                # ¿lo servido (portal, docs, API) coincide con el repo?
 ```
 
 > Si `make up` falla con *permission denied while trying to connect to the docker API*, añade tu usuario
@@ -190,6 +191,10 @@ make up-docs                     # http://localhost:8000 (o el DOCS_PORT que fij
 # o sin Docker:
 pip install "mkdocs-material>=9.5" && mkdocs serve
 ```
+
+Si al abrir la documentación o el portal ves contenido viejo, `make verificar` te dice si es una copia
+desactualizada del contenedor (`make rebuild`, `docker compose --profile docs restart docs`) o caché
+del navegador (recarga forzada).
 
 | Documento | Contenido |
 |---|---|

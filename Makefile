@@ -16,7 +16,7 @@ PERFIL_MONITORIZACION := --profile monitorizacion
 DOCS_PUERTO := $(shell sed -n 's/^[[:space:]]*DOCS_PORT=\([0-9][0-9]*\).*/\1/p' .env 2>/dev/null | tail -1)
 DOCS_PUERTO := $(if $(DOCS_PUERTO),$(DOCS_PUERTO),8000)
 
-.PHONY: help doctor up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion migrar down down-v logs ps salud backup rebuild
+.PHONY: help doctor verificar up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion migrar down down-v logs ps salud backup rebuild
 
 help:
 	@printf '%s\n' \
@@ -34,6 +34,7 @@ help:
 		'  make logs       Sigue los registros de todos los servicios' \
 		'  make ps         Estado de los contenedores' \
 		'  make salud      Comprueba /api/salud en local' \
+		'  make verificar  ¿Lo servido (portal, docs, API) coincide con el repositorio?' \
 		'  make backup     Copia de seguridad (base de datos + configuración)' \
 		'  make rebuild    Reconstruye las imágenes y reinicia'
 
@@ -42,6 +43,9 @@ up:
 
 doctor:
 	@bash scripts/doctor.sh
+
+verificar:
+	@bash scripts/verificar-web.sh
 
 up-media:
 	$(COMPOSE) $(PERFIL_MEDIA) up -d
