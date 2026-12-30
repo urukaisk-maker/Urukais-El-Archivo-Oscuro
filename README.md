@@ -65,12 +65,18 @@ Abre <http://localhost> (o `https://terror.urukais.com` si el DNS ya apunta al s
 ### Perfiles opcionales
 
 ```bash
-make up-media    # Jellyfin (servidor multimedia) en http://localhost:8096
-make up-docs     # Documentación MkDocs en http://localhost:8000
+make up-media           # Jellyfin (servidor multimedia) en http://localhost:8096
+make up-docs            # Documentación MkDocs en http://localhost:8000
+make up-solicitudes     # Seerr (solicitudes) en http://localhost:5055 + Jellyfin
+make up-estadisticas    # Jellystat (estadísticas) en http://localhost:3000
+make up-monitorizacion  # Uptime Kuma (monitorización) en http://localhost:3001
+make migrar             # migraciones idempotentes (p. ej. búsqueda con trigramas)
 ```
 
-Para publicarlos en subdominios propios (`media.urukais.com`, `docs.urukais.com`), descomenta el bloque
-correspondiente en `proxy/Caddyfile` y crea los registros DNS.
+Ninguno de los servicios opcionales arranca con la pila principal: cada uno vive bajo su propio `profiles`.
+Para publicarlos en subdominios propios (`media.urukais.com`, `docs.urukais.com`…), descomenta el bloque
+correspondiente en `proxy/Caddyfile` y crea los registros DNS. Detalle de configuración en
+`docs/13-operacion-visual.md` § 7.
 
 ### Pruebas locales sin dominio
 
@@ -110,6 +116,9 @@ Urukais-El-Archivo-Oscuro/
 | `dark-db` | `postgres:16-alpine` | 5432 | Catálogo, usuarios, favoritos, historial |
 | `dark-media` | `jellyfin/jellyfin:12.4` | 8096 | Reproducción multimedia (perfil `media`) |
 | `dark-docs` | `squidfunk/mkdocs-material` | 8000 | Documentación (perfil `docs`) |
+| `dark-seerr` | `ghcr.io/seerr-team/seerr` | 5055 | Solicitudes con aprobación (perfil `solicitudes`) |
+| `dark-jellystat` + `dark-jellystat-db` | `cyfershepard/jellystat` + `postgres:18-alpine` | 3000 | Estadísticas de visionado (perfil `estadisticas`) |
+| `dark-monitor` | `louislam/uptime-kuma:2` | 3001 | Monitorización de servicios (perfil `monitorizacion`) |
 
 Todos los servicios llevan **healthcheck** (`dark-db` con `pg_isready`, `dark-api` con `/api/salud`,
 `dark-web` con la portada) y **límites de CPU y memoria** en `deploy.resources.limits`. `dark-api` espera a
@@ -144,7 +153,12 @@ node scripts/generar-datos.mjs
 | POST/DELETE | `/api/favoritos/:itemId` | Favoritos (con sesión) |
 
 Filtros de `/api/items`: `categoria`, `kind`, `status`, `anio`, `pais`, `tag`, `q`, `destacadas`, `limite`,
-`offset`. Documentación completa en `docs/07-api.md`.
+`offset`. La búsqueda con `q` combina texto completo, `ILIKE` y **similitud de trigramas** para tolerar
+erratas (`TRGM_UMBRAL`, por defecto `0.3`) y ordena por título exacto → texto completo → trigramas.
+Documentación completa en `docs/07-api.md`.
+
+> **Instalaciones ya existentes**: tras `git pull`, aplica la migración idempotente de búsqueda con
+> `make migrar` (la 003 solo se ejecuta sola en bases de datos recién creadas).
 
 ## Sonido y Modo Noche
 

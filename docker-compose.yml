@@ -7,9 +7,15 @@
 #   docker compose up -d --build
 #
 # Perfiles opcionales:
-#   docker compose --profile media up -d   → añade Jellyfin (servidor multimedia)
-#   docker compose --profile docs up -d    → añade la documentación MkDocs
-# ============================================================================
+#   docker compose --profile media up -d         → añade Jellyfin (servidor multimedia)
+#   docker compose --profile docs up -d          → añade la documentación MkDocs
+#   docker compose --profile solicitudes up -d   → añade Seerr (solicitudes) + Jellyfin
+#   docker compose --profile estadisticas up -d  → añade Jellystat (estadísticas)
+#   docker compose --profile monitorizacion up -d → añade Uptime Kuma (monitorización)
+#
+# Nota: un servicio solo referencia dependencias cuyo perfil esté activo. Por eso
+# Jellyfin comparte el perfil `solicitudes` con Seerr (que depende de él).
+# ===========================================================================
 
 name: archivo-oscuro
 
@@ -91,6 +97,8 @@ services:
       JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       JWT_EXPIRES: ${JWT_EXPIRES:-7d}
       CORS_ORIGIN: ${CORS_ORIGIN:-}
+      # Umbral mínimo de similitud de trigramas (0..1) para la búsqueda con erratas
+      TRGM_UMBRAL: ${TRGM_UMBRAL:-0.3}
     ports:
       # Solo localhost: para depuración. El acceso público va por Caddy.
       - "127.0.0.1:3000:3000"
@@ -128,6 +136,7 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./backend/migrations/001_esquema.sql:/docker-entrypoint-initdb.d/001_esquema.sql:ro
       - ./backend/migrations/002_datos.sql:/docker-entrypoint-initdb.d/002_datos.sql:ro
+      - ./backend/migrations/003_busqueda_trgm.sql:/docker-entrypoint-initdb.d/003_busqueda_trgm.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-archivo} -d ${POSTGRES_DB:-archivo_oscuro}"]
       interval: 10s
@@ -149,7 +158,10 @@ services:
     <<: *reinicio
     image: jellyfin/jellyfin:12.4
     container_name: dark-media
-    profiles: ["media"]
+    # `solicitudes` se añade porque Seerr depende de Jellyfin: un servicio solo puede
+    # referenciar dependencias cuyo perfil esté activo. Con `--profile solicitudes` se
+    # levantan Jellyfin y Seerr; el arranque normal de la pila no los toca.
+    profiles: ["media", "solicitudes"]
     environment:
       TZ: Europe/Madrid
       JELLYFIN_PublishedServerUrl: ${SITE_PUBLIC_URL:-https://terror.urukais.com}
@@ -188,6 +200,135 @@ services:
     networks:
       - red_archivo
 
+  # --------------------------------------------------------------------------
+  # dark-seerr · Seerr (perfil opcional «solicitudes»)
+  # Solicitudes de contenido con aprobación. Se conecta a Jellyfin desde su
+  # propia interfaz web (clave de API), no por variables en este archivo.
+  # --------------------------------------------------------------------------
+  seerr:
+    <<: *reinicio
+    image: ghcr.io/seerr-team/seerr:latest
+    init: true
+    container_name: dark-seerr
+    profiles: ["solicitudes"]
+    environment:
+      TZ: Europe/Madrid
+      LOG_LEVEL: info
+      PORT: "5055"
+    ports:
+      # Solo localhost: para publicarlo, descomenta el bloque de proxy/Caddyfile
+      - "127.0.0.1:5055:5055"
+    volumes:
+      - seerr_config:/app/config
+    depends_on:
+      jellyfin:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5055/api/v1/settings/public >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 20s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-jellystat-db · PostgreSQL propio de Jellystat (perfil «estadisticas»)
+  # --------------------------------------------------------------------------
+  jellystat-db:
+    image: postgres:18-alpine
+    container_name: dark-jellystat-db
+    profiles: ["estadisticas"]
+    environment:
+      POSTGRES_USER: ${JELLYSTAT_DB_USER:-jellystat}
+      POSTGRES_PASSWORD: ${JELLYSTAT_DB_PASSWORD:-jellystat-cambia-esta-clave}
+      POSTGRES_DB: ${JELLYSTAT_DB_NAME:-jfstat}
+      TZ: Europe/Madrid
+    volumes:
+      - jellystat_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${JELLYSTAT_DB_USER:-jellystat} -d ${JELLYSTAT_DB_NAME:-jfstat}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-jellystat · Estadísticas de visionado (perfil «estadisticas»)
+  # Se conecta a Jellyfin (URL interna + clave de API) desde su interfaz web.
+  # --------------------------------------------------------------------------
+  jellystat:
+    <<: *reinicio
+    image: cyfershepard/jellystat:latest
+    container_name: dark-jellystat
+    profiles: ["estadisticas"]
+    environment:
+      POSTGRES_USER: ${JELLYSTAT_DB_USER:-jellystat}
+      POSTGRES_PASSWORD: ${JELLYSTAT_DB_PASSWORD:-jellystat-cambia-esta-clave}
+      POSTGRES_DB: ${JELLYSTAT_DB_NAME:-jfstat}
+      POSTGRES_IP: jellystat-db
+      POSTGRES_PORT: "5432"
+      # La base de datos es interna y sin TLS: desactivar SSL para la conexión
+      POSTGRES_SSL_ENABLED: "false"
+      JWT_SECRET: ${JELLYSTAT_JWT_SECRET:-cambia-este-secreto-largo-y-aleatorio}
+      TZ: Europe/Madrid
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - jellystat_backup:/app/backend/backup-data
+    depends_on:
+      jellystat-db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/auth/isConfigured >/dev/null 2>&1 || exit 1"]
+      interval: 60s
+      timeout: 30s
+      retries: 5
+      start_period: 30s
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 256M
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-monitor · Uptime Kuma (perfil opcional «monitorizacion»)
+  # Monitoriza portal, API, base de datos, Jellyfin y documentación desde su UI.
+  # --------------------------------------------------------------------------
+  uptime-kuma:
+    <<: *reinicio
+    image: louislam/uptime-kuma:2
+    container_name: dark-monitor
+    profiles: ["monitorizacion"]
+    environment:
+      TZ: Europe/Madrid
+    ports:
+      - "127.0.0.1:3001:3001"
+    volumes:
+      - uptime_kuma:/app/data
+    # La imagen oficial trae su propio HEALTHCHECK
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - red_archivo
+
 # --------------------------------------------------------------------------
 # Red y volúmenes persistentes
 # --------------------------------------------------------------------------
@@ -201,3 +342,7 @@ volumes:
   pgdata:
   jellyfin_config:
   jellyfin_cache:
+  seerr_config:
+  jellystat_pgdata:
+  jellystat_backup:
+  uptime_kuma:

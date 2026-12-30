@@ -53,23 +53,52 @@ dig +short terror.urukais.com
 
 ## 4. Instalación del proyecto
 
-```bash
-# 1) Clonar el repositorio
-git clone https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro.git
-cd Urukais-El-Archivo-Oscuro
+=== "Producción (terror.urukais.com)"
 
-# 2) Configurar entorno
-cp .env.example .env
-nano .env          # editar SITE_ADDRESS, ACME_EMAIL, contraseñas y JWT_SECRET
+    ```bash
+    # 1) Clonar el repositorio
+    git clone https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro.git
+    cd Urukais-El-Archivo-Oscuro
 
-# 3) Levantar la pila completa (construye las imágenes)
-make up
-# equivale a: docker compose up -d --build
+    # 2) Configurar entorno
+    cp .env.example .env
+    nano .env          # SITE_ADDRESS=terror.urukais.com · ACME_EMAIL · contraseñas · JWT_SECRET
 
-# 4) Comprobar estado
-make ps
-make salud         # curl http://127.0.0.1:3000/api/salud
-```
+    # 3) Levantar la pila completa (construye las imágenes)
+    make up
+    # equivale a: docker compose up -d --build
+
+    # 4) Comprobar estado
+    make ps
+    make salud         # curl http://127.0.0.1:3000/api/salud
+    ```
+
+    Caddy pedirá el certificado a Let's Encrypt en el primer arranque; el DNS de `terror.urukais.com` debe
+    apuntar ya al servidor (ver § 3).
+
+=== "Local (sin dominio)"
+
+    ```bash
+    # 1) Clonar el repositorio
+    git clone https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro.git
+    cd Urukais-El-Archivo-Oscuro
+
+    # 2) Configurar entorno
+    cp .env.example .env
+    nano .env          # SITE_ADDRESS=:80  ·  SITE_PUBLIC_URL=http://localhost
+                       # ACME_EMAIL no se usa en local
+
+    # 3) Levantar la pila completa
+    make up
+
+    # 4) Comprobar estado
+    make ps
+    curl -s http://localhost/api/salud
+    # Portal: http://localhost  ·  API: http://localhost:3000/api/salud
+    ```
+
+    Caddy sirve HTTP plano (sin certificados) mientras `SITE_ADDRESS` empiece por `:`. Los puertos 80 y
+    443 deben estar libres.
 
 ## 5. Salud de los contenedores y límites de recursos
 
@@ -183,13 +212,17 @@ sitio y lo publica en GitHub Pages (activa Pages con origen «GitHub Actions» e
 
 ## 8. Pruebas locales sin dominio
 
+La pestaña **Local** de § 4 ya recoge el arranque completo sin dominio. En resumen:
+
 ```bash
 # En .env:  SITE_ADDRESS=:80
 docker compose up -d --build
 # Portal: http://localhost  ·  API: http://localhost/api/salud
 ```
 
-Caddy servirá HTTP plano (sin certificados) mientras `SITE_ADDRESS` empiece por `:`.
+Caddy servirá HTTP plano (sin certificados) mientras `SITE_ADDRESS` empiece por `:`. Para pasar después a
+producción basta con cambiar `SITE_ADDRESS` y `SITE_PUBLIC_URL` en `.env` y ejecutar
+`docker compose up -d --force-recreate proxy`.
 
 ## 9. Actualizar el proyecto
 
@@ -197,6 +230,26 @@ Caddy servirá HTTP plano (sin certificados) mientras `SITE_ADDRESS` empiece por
 git pull
 docker compose pull                 # imágenes oficiales (caddy, postgres, jellyfin…)
 docker compose up -d --build        # reconstruye portal y API
+make migrar                         # aplica migraciones idempotentes si hay (p. ej. 003 trigramas)
+```
+
+### Perfiles opcionales de forma selectiva
+
+Los servicios opcionales no arrancan por defecto: cada uno vive bajo su `profiles` y se levanta solo
+cuando lo pides (detalle en `05-docker.md` § 6).
+
+```bash
+make up                              # solo pila principal
+make up-solicitudes                  # + Seerr (y Jellyfin, su dependencia)
+make up-estadisticas                 # + Jellystat y su PostgreSQL
+make up-monitorizacion               # + Uptime Kuma
+docker compose --profile solicitudes --profile monitorizacion up -d   # varios a la vez
+```
+
+Comprobar que nada opcional ha arrancado por accidente:
+
+```bash
+docker compose ps                  # sin perfiles activos: proxy, web, api y db (y solo esos)
 ```
 
 Si cambian las migraciones y hay que reaplicarlas:

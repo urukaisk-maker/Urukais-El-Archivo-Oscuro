@@ -3,18 +3,41 @@
  * Categorías, listado filtrable de piezas, ficha y búsqueda.
  */
 import { Router } from 'express';
-import { consultar } from '../db.js';
+import pool, { consultar } from '../db.js';
 
 const router = Router();
 
 const TIPOS = new Set(['documental', 'pelicula', 'video', 'documento', 'leyenda', 'musica']);
 const ESTADOS = new Set(['documentado', 'testimonio', 'leyenda', 'ficcion', 'original']);
 
+/** Umbral mínimo de similitud de trigramas (0..1) para recuperar erratas. Ajustable con TRGM_UMBRAL. */
+const UMBRAL_TRGM = (() => {
+  const valor = Number(process.env.TRGM_UMBRAL);
+  return Number.isFinite(valor) && valor >= 0 && valor <= 1 ? valor : 0.3;
+})();
+
+/** ¿Está aplicada la migración 003 (vista v_items_similitud + función similitud_trgm)? Se comprueba una vez. */
+let similitudTrgm = null;
+async function haySimilitudTrgm() {
+  if (similitudTrgm !== null) return similitudTrgm;
+  try {
+    const { rows } = await consultar(
+      `SELECT to_regclass('v_items_similitud') IS NOT NULL
+              AND to_regprocedure('similitud_trgm(text,text)') IS NOT NULL AS disponible`,
+    );
+    similitudTrgm = Boolean(rows[0]?.disponible);
+  } catch {
+    similitudTrgm = false;
+  }
+  return similitudTrgm;
+}
+
 /** Construye WHERE + parámetros a partir de los filtros de la URL. */
-function construirFiltros(query) {
+function construirFiltros(query, { conTrgm = false, umbral = UMBRAL_TRGM } = {}) {
   const condiciones = [];
   const params = [];
   let n = 1;
+  let q = null;
 
   if (query.categoria) {
     condiciones.push(`c.slug = $${n++}`);
@@ -52,22 +75,49 @@ function construirFiltros(query) {
   if (query.q) {
     const termino = String(query.q).trim();
     if (termino) {
+      const idxTermino = n++;
+      params.push(termino);
+      const idxParcial = n++;
+      params.push(`%${termino}%`);
+
       // Búsqueda a texto completo (español) + coincidencia parcial por LIKE
-      condiciones.push(
-        `(i.search_tsv @@ websearch_to_tsquery('spanish', $${n})
-          OR i.title ILIKE $${n + 1}
-          OR i.subtitle ILIKE $${n + 1}
-          OR i.synopsis ILIKE $${n + 1})`,
-      );
-      params.push(termino, `%${termino}%`);
-      n += 2;
+      const coincidencias = [
+        `i.search_tsv @@ websearch_to_tsquery('spanish', $${idxTermino})`,
+        `i.title ILIKE $${idxParcial}`,
+        `i.subtitle ILIKE $${idxParcial}`,
+        `i.synopsis ILIKE $${idxParcial}`,
+      ];
+
+      let idxUmbral = null;
+      if (conTrgm) {
+        // Tolerancia a erratas: similitud de trigramas contra el título (vista de la migración 003)
+        idxUmbral = n++;
+        params.push(umbral);
+        coincidencias.push(`i.id IN (SELECT id FROM v_items_similitud WHERE similitud >= $${idxUmbral})`);
+      }
+
+      condiciones.push(`(${coincidencias.join(' OR ')})`);
+      q = { termino, idxTermino, idxUmbral };
     }
   }
 
   return {
     sql: condiciones.length ? `WHERE ${condiciones.join(' AND ')}` : '',
     params,
+    q,
   };
+}
+
+/** Orden de relevancia: título exacto → texto completo → resto (trigramas). */
+function construirOrden(q) {
+  if (q) {
+    return `ORDER BY
+      CASE WHEN lower(i.title) = lower($${q.idxTermino}) THEN 0
+           WHEN i.search_tsv @@ websearch_to_tsquery('spanish', $${q.idxTermino}) THEN 1
+           ELSE 2 END ASC,
+      i.featured DESC, i.year DESC NULLS LAST, i.id ASC`;
+  }
+  return 'ORDER BY i.featured DESC, i.year DESC NULLS LAST, i.id ASC';
 }
 
 /** Convierte una fila SQL en la representación pública de una pieza. */
@@ -89,6 +139,7 @@ function mapearPieza(fila, etiquetas = []) {
     category: { slug: fila.categoria_slug, name: fila.categoria_name },
     tags: etiquetas,
     created_at: fila.created_at,
+    ...(fila.similitud !== undefined && fila.similitud !== null ? { similitud: Number(fila.similitud) } : {}),
   };
 }
 
@@ -131,28 +182,56 @@ router.get('/categorias', async (_req, res, next) => {
 /* ------------------------------------------------------------------ */
 async function listarPiezas(req, res, next) {
   try {
-    const { sql: filtro, params } = construirFiltros(req.query);
+    const termino = String(req.query.q || '').trim();
+    const conTrgm = Boolean(termino) && (await haySimilitudTrgm());
+    const { sql: filtro, params, q } = construirFiltros(req.query, { conTrgm });
     const limite = Math.min(Math.max(Number(req.query.limite) || 60, 1), 200);
     const offset = Math.max(Number(req.query.offset) || 0, 0);
 
-    const { rows: conteo } = await consultar(
-      `SELECT COUNT(*)::int AS total FROM items i JOIN categorias c ON c.id = i.category_id ${filtro}`,
-      params,
-    );
+    // La vista v_items_similitud lee el término de la GUC app.termino: cuando hay
+    // búsqueda con trigramas se fija con SET LOCAL en la misma transacción y conexión.
+    const cliente = q && q.idxUmbral ? await pool.connect() : null;
+    const ejecutar = cliente
+      ? async (texto, valores) => {
+          await cliente.query('BEGIN');
+          try {
+            await cliente.query("SELECT set_config('app.termino', $1, true)", [q.termino]);
+            const resultado = await cliente.query(texto, valores);
+            await cliente.query('COMMIT');
+            return resultado;
+          } catch (error) {
+            await cliente.query('ROLLBACK').catch(() => {});
+            throw error;
+          }
+        }
+      : consultar;
 
-    const { rows } = await consultar(
-      `SELECT i.*, c.slug AS categoria_slug, c.name AS categoria_name
-       FROM items i JOIN categorias c ON c.id = i.category_id
-       ${filtro}
-       ORDER BY i.featured DESC, i.year DESC NULLS LAST, i.id ASC
-       LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
-      [...params, limite, offset],
-    );
+    try {
+      const { rows: conteo } = await ejecutar(
+        `SELECT COUNT(*)::int AS total FROM items i JOIN categorias c ON c.id = i.category_id ${filtro}`,
+        params,
+      );
 
-    const etiquetas = await cargarEtiquetas(rows.map((f) => f.id));
-    const items = rows.map((fila) => mapearPieza(fila, etiquetas.get(fila.id) || []));
+      const columnaSimilitud = q && q.idxUmbral
+        ? `, (SELECT v.similitud FROM v_items_similitud v WHERE v.id = i.id) AS similitud`
+        : '';
 
-    res.json({ total: conteo[0].total, limite, offset, items });
+      const { rows } = await ejecutar(
+        `SELECT i.*, c.slug AS categoria_slug, c.name AS categoria_name${columnaSimilitud}
+         FROM items i JOIN categorias c ON c.id = i.category_id
+         ${filtro}
+         ${construirOrden(q)}
+         LIMIT $${params.length + 1} OFFSET $${params.length + 2}`,
+        [...params, limite, offset],
+      );
+
+      const etiquetas = await cargarEtiquetas(rows.map((f) => f.id));
+      const items = rows.map((fila) => mapearPieza(fila, etiquetas.get(fila.id) || []));
+
+      res.json({ total: conteo[0].total, limite, offset, items });
+    } finally {
+      if (cliente) cliente.release();
+    }
   } catch (error) {
     next(error);
   }
@@ -160,6 +239,9 @@ async function listarPiezas(req, res, next) {
 
 router.get('/items', listarPiezas);
 router.get('/busqueda', listarPiezas);
+
+/* Exportadas para pruebas unitarias de la construcción de la búsqueda. */
+export { construirFiltros, construirOrden };
 
 /* ------------------------------------------------------------------ */
 /* GET /api/items/:slug                                                */

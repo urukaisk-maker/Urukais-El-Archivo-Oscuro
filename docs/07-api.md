@@ -42,9 +42,43 @@
 | `anio` | `1968` | Año exacto |
 | `pais` | `alemania` | Búsqueda parcial sin distinguir mayúsculas |
 | `tag` | `vampiros` | Slug de etiqueta |
-| `q` | `hotel cerro` | Texto completo (español) + coincidencia parcial |
+| `q` | `hotel cerro` | Texto completo (español) + coincidencia parcial + **similitud de trigramas** para erratas (ver § 3.1) |
 | `destacadas` | `true` | Solo piezas destacadas |
 | `limite` / `offset` | `60` / `0` | Paginación |
+
+### 3.1 Búsqueda con tolerancia a erratas (pg_trgm)
+
+Cuando la migración `003_busqueda_trgm.sql` está aplicada, la búsqueda con `q` combina tres señales y
+ordena por relevancia:
+
+1. **Título exacto** (sin distinguir mayúsculas) → primero.
+2. **Texto completo** (`search_tsv @@ websearch_to_tsquery('spanish', …)`) o coincidencia parcial `ILIKE`.
+3. **Similitud de trigramas** (`similarity(título, término) >= umbral`) → recupera erratas como
+   «Nosferta» o «Caligri».
+
+La similitud se calcula en la vista `v_items_similitud` (con la función `similitud_trgm(patron, texto)`),
+que lee el término de la GUC `app.termino`; la API la fija con `set_config('app.termino', $1, true)`
+dentro de la misma transacción de la consulta. El umbral se configura con la variable de entorno
+**`TRGM_UMBRAL`** (por defecto `0.3`, rango 0–1) sin tocar código. Cada resultado de una búsqueda con
+trigramas incluye además el campo `similitud` (0–1).
+
+Si la migración 003 no está aplicada en una base de datos antigua, la API lo detecta una vez
+(`to_regclass('v_items_similitud')`) y degrada con elegancia a texto completo + `ILIKE`, manteniendo el
+orden por título exacto. Para aplicarla en una instalación existente: `make migrar`.
+
+```mermaid
+flowchart LR
+    N[Navegador<br/>GET /api/busqueda?q=Nosferta] -->|HTTPS 443| P[dark-proxy · Caddy]
+    P -->|/api/*| A[dark-api · Node.js<br/>listarPiezas]
+    A -->|1 · ¿existe v_items_similitud?| C{haySimilitudTrgm}
+    C -->|sí| A1[BEGIN · set_config app.termino<br/>+ COUNT con filtro trigram]
+    A1 --> B[(dark-db · PostgreSQL 16<br/>search_tsv + ILIKE + v_items_similitud)]
+    B -->|2 · filas con similitud| A2[ORDER BY título exacto<br/>→ texto completo → trigramas]
+    A2 --> R["JSON: total, limite, offset, items[]"]
+    C -->|no| A3[Degradar a texto completo + ILIKE]
+    A3 --> B
+    R -->|200 OK| N
+```
 
 ## 4. Ejemplos
 
@@ -86,6 +120,34 @@ curl -s 'https://terror.urukais.com/api/items?categoria=cinemateca&anio=1922&lim
 
 ```bash
 curl -s 'https://terror.urukais.com/api/busqueda?q=niebla&limite=8'
+```
+
+### Búsqueda con errata (prueba manual documentada)
+
+```bash
+# 1) Exacta: «Caligari» → la pieza sale primera
+curl -s 'https://terror.urukais.com/api/busqueda?q=Caligari&limite=3'
+
+# 2) Con errata: «Nosferta» o «Nofseratu» → debe aparecer Nosferatu, con similitud menor
+curl -s 'https://terror.urukais.com/api/busqueda?q=Nosferta&limite=3'
+curl -s 'https://terror.urukais.com/api/busqueda?q=Nofseratu&limite=3'
+
+# 3) Palabra inexistente: «xyzplugh» → total 0, items vacío
+curl -s 'https://terror.urukais.com/api/busqueda?q=xyzplugh&limite=3'
+```
+
+Resultado esperado: la búsqueda exacta devuelve la pieza en primer lugar; la errata la devuelve con una
+`similitud` por debajo de 1 (p. ej. 0.4–0.6) pero presente; la palabra inexistente no devuelve nada.
+Para comprobar que se usa el índice GIN, en la base de datos:
+
+```bash
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<'SQL'
+SET app.termino = 'Nosferta';
+EXPLAIN (COSTS OFF)
+SELECT id, slug, title, similitud FROM v_items_similitud
+WHERE similitud >= 0.3 ORDER BY similitud DESC;
+SQL
+# El plan debe mostrar "Bitmap Index Scan" sobre items_title_trgm_idx / items_title_trgm
 ```
 
 ### Registro e inicio de sesión
@@ -157,3 +219,4 @@ curl -s 'https://terror.urukais.com/api/estadisticas'
 - Publicar un contrato OpenAPI 3.1 y una vista `/api/docs` (Swagger UI).
 - Añadir limitación de intentos de login (backoff + bloqueo temporal).
 - Rutas de administración para `archivista`/`admin` (alta y edición de piezas).
+- Exponer `similitud` también en `/api/items` cuando hay `q` (hoy solo en la búsqueda con trigramas).
