@@ -8,11 +8,12 @@ COMPOSE := docker compose
 PERFIL_MEDIA := --profile media
 PERFIL_DOCS := --profile docs
 
-.PHONY: help up up-media up-docs down down-v logs ps salud backup rebuild
+.PHONY: help doctor up up-media up-docs down down-v logs ps salud backup rebuild
 
 help:
 	@printf '%s\n' \
 		'URUKAIS — El Archivo Oscuro · comandos disponibles:' \
+		'  make doctor     Diagnóstico previo: Docker, permisos, .env y puertos' \
 		'  make up         Levanta la pila completa (proxy, portal, API, base de datos)' \
 		'  make up-media   Añade Jellyfin como servidor multimedia' \
 		'  make up-docs    Añade la documentación MkDocs' \

@@ -114,7 +114,9 @@ La API registra `MÉTODO RUTA → ESTADO (duración)`. Los errores no controlado
 | El sonido no suena al entrar | Política de autoplay | Es normal: pulsa el altavoz o cualquier parte de la página |
 | Jellyfin no carga contenido | Ruta mal montada o formato no soportado | Verificar `./media/...` y las rutas `/media/...` en las bibliotecas |
 | Los datos sembrados no aparecen | `pgdata` ya existía sin seed | `docker compose down -v && docker compose up -d` (con copia previa) |
-| Error `port is already allocated` | Otro servicio usa 80/443 | `sudo ss -ltnp | grep -E ':80|:443'`; detener el servicio en conflicto |
+| Error `port is already allocated` | Otro servicio usa 80/443 | `sudo ss -ltnp \| grep -E ':80\|:443'`; detener el servicio en conflicto |
+| `permission denied while trying to connect to the docker API` | Usuario fuera del grupo `docker` o daemon parado | `sudo systemctl enable --now docker`; `sudo usermod -aG docker "$USER" && newgrp docker`; o `sudo make up` |
+| `.env` con formato de enlace copiado (`SITE_ADDRESS=[…](…)`) | Copia desde una vista con enlaces | Dejar solo el dominio: `SITE_ADDRESS=terror.urukais.com` (o `:80` en local); `make doctor` lo detecta |
 
 ## 6. Limpieza
 
