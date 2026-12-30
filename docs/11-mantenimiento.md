@@ -117,6 +117,7 @@ La API registra `MÉTODO RUTA → ESTADO (duración)`. Los errores no controlado
 | Error `port is already allocated` | Otro servicio usa 80/443 | `sudo ss -ltnp \| grep -E ':80\|:443'`; detener el servicio en conflicto |
 | `permission denied while trying to connect to the docker API` | Usuario fuera del grupo `docker` o daemon parado | `sudo systemctl enable --now docker`; `sudo usermod -aG docker "$USER" && newgrp docker`; o `sudo make up` |
 | `.env` con formato de enlace copiado (`SITE_ADDRESS=[…](…)`) | Copia desde una vista con enlaces | Dejar solo el dominio: `SITE_ADDRESS=terror.urukais.com` (o `:80` en local); `make doctor` lo detecta |
+| `password authentication failed for user "archivo"` | Se cambió `POSTGRES_PASSWORD` con el volumen `pgdata` ya inicializado | Cambiar la contraseña con `ALTER USER` dentro de la base de datos (ver 10 · Despliegue) o `docker compose down -v` si es una instalación nueva |
 
 ## 6. Limpieza
 
