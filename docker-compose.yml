@@ -435,7 +435,9 @@ services:
       - "127.0.0.1:8081:8080"
     healthcheck:
       # Comprueba que el puerto responde (Adminer es un cliente sin estado: basta TCP).
-      test: ["CMD", "php", "-r", "$s = @fsockopen('127.0.0.1', 8080, $e, $m, 2); exit($s ? 0 : 1);"]
+      # OJO: los signos de dólar van duplicados ($$) para que Compose no los tome por variables.
+      # (La imagen adminer:4.8.1 es PHP 7.4 y NO trae wget: por eso va con PHP.)
+      test: ["CMD", "php", "-r", "$$s = @fsockopen('127.0.0.1', 8080, $$e, $$m, 2); exit($$s ? 0 : 1);"]
       interval: 30s
       timeout: 5s
       start_period: 10s
