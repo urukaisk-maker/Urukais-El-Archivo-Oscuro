@@ -30,9 +30,10 @@ Todo el sistema se define en un único `docker-compose.yml` (raíz del repositor
 - **Red `red_archivo`**: comunicación entre servicios por nombre (`web:80`, `api:3000`, `db:5432`,
   `jellyfin:8096`, `docs:8000`).
 - **Públicos**: solo `80` y `443` (TCP) y `443` (UDP, QUIC/HTTP3) publicados por `dark-proxy`.
-- **Solo localhost**: `127.0.0.1:3000` (API, para depurar), `127.0.0.1:8096` (Jellyfin, si está activo),
-  `127.0.0.1:5055` (Seerr), `127.0.0.1:3000` (Jellystat) y `127.0.0.1:3001` (Uptime Kuma) — estos tres
-  últimos solo existen con su perfil activado.
+- **Solo localhost**: `127.0.0.1:3000` (API, para depurar), `127.0.0.1:8000` (documentación MkDocs,
+  perfil `docs`), `127.0.0.1:8096` (Jellyfin, si está activo), `127.0.0.1:5055` (Seerr),
+  `127.0.0.1:3000` (Jellystat) y `127.0.0.1:3001` (Uptime Kuma) — los servicios con perfil solo existen
+  cuando se activa su perfil.
 
 ## 3. Volúmenes
 
