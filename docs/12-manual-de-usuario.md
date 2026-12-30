@@ -68,6 +68,25 @@ Tu preferencia (ambiente, volumen y estado) se recuerda en este dispositivo. Si 
 sonido quedará «en pausa» y se reanudará con tu primer clic o tecla, porque los navegadores prohíben el
 sonido automático.
 
+### Modular: «Sombra» y XY pad
+
+Debajo de los controles de la cámara sonora está el bloque **Modular el ambiente**, con dos mandos que
+deforman el sonido en tiempo real (en móvil se despliega con el botón **Modular**):
+
+- **Sombra (0–100)**: a 0 el ambiente suena limpio («Archivo»); a 100 suena apagado y distorsionado
+  («Abismo»). Un filtro paso bajo maestro baja de 8000 Hz a 400 Hz con curva exponencial y una capa de
+  distorsión suave sube de 0 a 0,35 de ganancia, con transiciones de 50 ms para evitar clics.
+- **XY pad**: el eje horizontal es **Tensión** y controla la frecuencia de un LFO que modula el volumen
+  de una capa (de 0,05 Hz a 2 Hz, exponencial); el eje vertical es **Inestabilidad** y desafina el
+  oscilador principal del ambiente (de 0 a 40 cents, lineal). Se maneja con el dedo o el ratón, con las
+  flechas del teclado, y **Centrar** devuelve ambos ejes a 50 con una transición de 300 ms.
+
+Cada ambiente aplica su propia tabla de mapeo (qué capa modula cada eje), así que cambiar de ambiente
+conserva la posición de los mandos y aplica los valores al nuevo sonido. Con el sonido apagado, los
+mandos se ven deshabilitados y avisando de que hay que activar la cámara sonora. La posición de **Sombra**
+se guarda en `urukais.camara.sombra` y la del pad en `urukais.camara.xy`, y al recargar se restauran y
+se aplican en cuanto activas el sonido.
+
 ## 7. Modo Noche
 
 El botón de la luna (arriba a la derecha) activa el **Modo Noche**:
