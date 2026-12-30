@@ -12,6 +12,8 @@
 #   docker compose --profile solicitudes up -d   → añade Seerr (solicitudes) + Jellyfin
 #   docker compose --profile estadisticas up -d  → añade Jellystat (estadísticas)
 #   docker compose --profile monitorizacion up -d → añade Uptime Kuma (monitorización)
+#   docker compose --profile observability up -d  → añade Prometheus + Grafana (métricas)
+#   docker compose --profile dev up -d            → añade Adminer (inspector de BD, solo red interna)
 #
 # Nota: un servicio solo referencia dependencias cuyo perfil esté activo. Por eso
 # Jellyfin comparte el perfil `solicitudes` con Seerr (que depende de él).
@@ -341,6 +343,107 @@ services:
     networks:
       - red_archivo
 
+  # --------------------------------------------------------------------------
+  # dark-prometheus · Métricas (perfil opcional «observability»)
+  # --------------------------------------------------------------------------
+  prometheus:
+    <<: *reinicio
+    image: prom/prometheus:v2.55.1
+    container_name: dark-prometheus
+    profiles: ["observability"]
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    # Sin puertos publicados: solo accesible desde la red interna (Grafana).
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9090/-/healthy"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    depends_on:
+      api:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 512M
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-grafana · Paneles (perfil opcional «observability»)
+  # --------------------------------------------------------------------------
+  grafana:
+    <<: *reinicio
+    image: grafana/grafana:11.3.0
+    container_name: dark-grafana
+    profiles: ["observability"]
+    environment:
+      TZ: Europe/Madrid
+      # Contraseña del usuario admin: cámbiala en .env (GRAFANA_ADMIN_PASSWORD)
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_ADMIN_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-cambia-esta-clave-de-grafana}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      # Solo localhost: para depurar. Si se publica, va por Caddy (bloque comentado).
+      - "127.0.0.1:3002:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-adminer · Inspector de base de datos (perfil opcional «dev»)
+  # --------------------------------------------------------------------------
+  adminer:
+    <<: *reinicio
+    image: adminer:4.8.1
+    container_name: dark-adminer
+    profiles: ["dev"]
+    environment:
+      ADMINER_DEFAULT_SERVER: db
+    ports:
+      # Solo localhost: la base de datos nunca se expone fuera de la red interna.
+      - "127.0.0.1:8081:8080"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/"]
+      interval: 30s
+      timeout: 5s
+      start_period: 10s
+      retries: 3
+    depends_on:
+      db:
+        condition: service_healthy
+    deploy:
+      resources:
+        limits:
+          cpus: "0.1"
+          memory: 64M
+    networks:
+      - red_archivo
+
 # --------------------------------------------------------------------------
 # Red y volúmenes persistentes
 # --------------------------------------------------------------------------
@@ -358,3 +461,5 @@ volumes:
   jellystat_pgdata:
   jellystat_backup:
   uptime_kuma:
+  prometheus_data:
+  grafana_data:

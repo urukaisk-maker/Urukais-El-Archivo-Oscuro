@@ -75,6 +75,8 @@ make up-docs            # Documentación MkDocs en http://localhost:8000 (DOCS_P
 make up-solicitudes     # Seerr (solicitudes) en http://localhost:5055 + Jellyfin
 make up-estadisticas    # Jellystat (estadísticas) en http://localhost:3000
 make up-monitorizacion  # Uptime Kuma (monitorización) en http://localhost:3001
+make up-observabilidad   # Prometheus + Grafana (métricas) en http://localhost:3002
+make up-dev              # Adminer (inspector de BD) en http://localhost:8081
 make migrar             # migraciones idempotentes (p. ej. búsqueda con trigramas)
 ```
 
@@ -94,19 +96,21 @@ Urukais-El-Archivo-Oscuro/
 ├── backend/                  API REST (Node.js + Express + PostgreSQL)
 │   ├── Dockerfile
 │   ├── migrations/           001_esquema.sql · 002_datos.sql (seed)
-│   └── src/                  server.js · db.js · auth.js · routes/
+│   ├── test/metricas.test.mjs  Pruebas de métricas (`make test`)
+│   └── src/                  server.js · db.js · auth.js · routes/ · metricas.js
 ├── frontend/                 Portal estático (nginx)
 │   ├── Dockerfile · nginx.conf
 │   └── public/               index.html · css/ · js/ · img/ · data/catalogo.json
 ├── proxy/Caddyfile           HTTPS automático y reparto de rutas
+├── observability/            Prometheus + Grafana del perfil `observability` (config, panel)
 ├── docs/                     Expediente técnico (MkDocs)
 ├── media/                    Mediateca (no versionada; estructura con .gitkeep)
 ├── scripts/
 │   ├── generar-datos.mjs     Genera seed SQL + instantánea JSON desde una sola fuente
 │   └── backup.sh             Copia de seguridad (base de datos + configuración)
 ├── .github/workflows/        Publicación de la documentación en GitHub Pages
-├── docker-compose.yml        Pila de servicios y perfiles (media, docs)
-├── Makefile                  Atajos: up · down · logs · salud · backup · rebuild
+├── docker-compose.yml        Pila de servicios y perfiles (media, docs, solicitudes, estadisticas, monitorizacion, observability, dev)
+├── Makefile                  Atajos: up · down · logs · salud · backup · rebuild · test
 ├── mkdocs.yml                Configuración de la documentación
 └── .env.example              Variables de entorno (plantilla)
 ```
@@ -124,6 +128,8 @@ Urukais-El-Archivo-Oscuro/
 | `dark-seerr` | `ghcr.io/seerr-team/seerr` | 5055 | Solicitudes con aprobación (perfil `solicitudes`) |
 | `dark-jellystat` + `dark-jellystat-db` | `cyfershepard/jellystat` + `postgres:18-alpine` | 3000 | Estadísticas de visionado (perfil `estadisticas`) |
 | `dark-monitor` | `louislam/uptime-kuma:2` | 3001 | Monitorización de servicios (perfil `monitorizacion`) |
+| `dark-prometheus` + `dark-grafana` | `prom/prometheus:v2.55.1` + `grafana/grafana:11.3.0` | 9090 (interno) / 3002 | Métricas de la API y paneles (perfil `observability`) |
+| `dark-adminer` | `adminer:4.8.1` | 8080 (interno) → `127.0.0.1:8081` | Inspector de la base de datos (perfil `dev`) |
 
 Todos los servicios llevan **healthcheck** (`dark-db` con `pg_isready`, `dark-api` con `/api/salud`,
 `dark-web` con la portada) y **límites de CPU y memoria** en `deploy.resources.limits`. `dark-api` espera a
@@ -151,6 +157,7 @@ node scripts/generar-datos.mjs
 | Método | Ruta | Descripción |
 |---|---|---|
 | GET | `/api/salud` | Healthcheck de API y base de datos |
+| GET | `/metrics` | Métricas Prometheus de la API (fuera de `/api`; no la publica Caddy) |
 | GET | `/api/categorias` · `/api/items` · `/api/items/:slug` · `/api/busqueda?q=` | Catálogo |
 | GET | `/api/etiquetas` · `/api/estadisticas` | Metadatos y estadísticas |
 | POST | `/api/auth/registro` · `/api/auth/login` | Cuentas y sesión (JWT) |

@@ -10,13 +10,15 @@ PERFIL_DOCS := --profile docs
 PERFIL_SOLICITUDES := --profile solicitudes
 PERFIL_ESTADISTICAS := --profile estadisticas
 PERFIL_MONITORIZACION := --profile monitorizacion
+PERFIL_OBSERVABILIDAD := --profile observability
+PERFIL_DEV := --profile dev
 
 # Puerto local de la documentación: DOCS_PORT en .env (8000 por defecto).
 # Se usa para esperar a que dark-docs termine de construir y abrir el puerto.
 DOCS_PUERTO := $(shell sed -n 's/^[[:space:]]*DOCS_PORT=\([0-9][0-9]*\).*/\1/p' .env 2>/dev/null | tail -1)
 DOCS_PUERTO := $(if $(DOCS_PUERTO),$(DOCS_PUERTO),8000)
 
-.PHONY: help doctor verificar up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion migrar down down-v logs ps salud backup rebuild
+.PHONY: help doctor verificar up up-media up-docs up-solicitudes up-estadisticas up-monitorizacion up-observabilidad up-dev test migrar down down-v logs ps salud backup rebuild
 
 help:
 	@printf '%s\n' \
@@ -28,6 +30,9 @@ help:
 		'  make up-solicitudes   Añade Seerr (solicitudes) + Jellyfin' \
 		'  make up-estadisticas  Añade Jellystat (estadísticas de visionado)' \
 		'  make up-monitorizacion Añade Uptime Kuma (monitorización)' \
+		'  make up-observabilidad  Añade Prometheus + Grafana (métricas)' \
+		'  make up-dev       Añade Adminer (inspector de BD, solo red interna)' \
+		'  make test     Pruebas unitarias de la API (métricas)' \
 		'  make migrar     Aplica migraciones pendientes a una BD ya creada (idempotente)' \
 		'  make down       Detiene los contenedores (conserva los datos)' \
 		'  make down-v     Detiene y ELIMINA los volúmenes (borra la base de datos)' \
@@ -71,6 +76,22 @@ up-estadisticas:
 
 up-monitorizacion:
 	$(COMPOSE) $(PERFIL_MONITORIZACION) up -d
+
+up-observabilidad:
+	$(COMPOSE) $(PERFIL_OBSERVABILIDAD) up -d
+
+up-dev:
+	$(COMPOSE) $(PERFIL_DEV) up -d
+
+# Pruebas unitarias de la API (métricas en memoria). Usa el node del host si
+# está instalado; si no, las ejecuta dentro de node:22-alpine montando backend/.
+test:
+	@if command -v node >/dev/null 2>&1; then \
+		cd backend && node --test; \
+	else \
+		echo '→ el host no tiene node: ejecutando node:22-alpine en Docker'; \
+		docker run --rm -v "$(CURDIR)/backend:/app" -w /app node:22-alpine node --test; \
+	fi
 
 # Aplica las migraciones idempotentes a una base de datos que ya existía.
 # Necesario tras actualizar el repositorio: /docker-entrypoint-initdb.d solo

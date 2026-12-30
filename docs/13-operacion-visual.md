@@ -259,3 +259,48 @@ Por defecto solo escuchan en `127.0.0.1`. Si quieres exponerlos por HTTPS, crea 
 (`solicitudes.urukais.com`, `estadisticas.urukais.com`, `estado.urukais.com`), añade sus bloques a
 `proxy/Caddyfile` (mismo patrón que `docs.urukais.com` y `media.urukais.com`) y usa contraseñas fuertes:
 estos paneles no llevan autenticación adicional de la pila. No los publiques sin HTTPS.
+
+### 7.5 Observabilidad: métricas con Prometheus y Grafana (perfil `observability`)
+
+Sirve para ver, sin abrir los logs, cuántas peticiones recibe la API, por qué rutas, con qué código de
+respuesta, cuántos `429` lleva y cuánto tiempo lleva levantada.
+
+1. Levanta el perfil: `make up-observabilidad` (`docker compose --profile observability up -d`).
+   Arrancan `dark-prometheus` y `dark-grafana`; `docker compose ps` los lista.
+2. Comprueba que la API expone métricas (desde el servidor):
+
+   ```bash
+   curl -s http://127.0.0.1:3000/metrics | head
+   # archivo_peticiones_total{metodo="GET",ruta="/api/items"} 12
+   # archivo_api_arranque_segundos 3600.4
+   ```
+
+   Prometheus las scrapea cada 15 s en `api:3000/metrics` según `observability/prometheus.yml`. Verifica
+   que el target está arriba: `docker compose logs prometheus | grep -i error` (debe quedar vacío) y en
+   <http://localhost:3002> → *Explore* → busca `archivo_peticiones_total`.
+3. Abre <http://localhost:3002> y entra con `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` de `.env`
+   (por defecto `admin` / `cambia-esta-clave-de-grafana`; cámbialo antes de levantar).
+4. El panel **«URUKAIS · API del archivo»** se aprovisiona solo desde
+   `observability/grafana/dashboards/archivo-api.json` (datasource `Prometheus` →
+   `http://prometheus:9090`, todo por la red interna). Contiene peticiones por segundo por ruta,
+   respuestas por clase de estado (`2xx`/`4xx`/`5xx`), rechazos `429` de la última hora y uptime de la API.
+5. Para probarlo: navega por el portal, entra, haz un par de peticiones y refresca el panel; la gráfica
+   de peticiones sube y `archivo_peticiones_total` crece. Los contadores son **en memoria**: se reinician
+   al reiniciar el contenedor `dark-api` (las series sí quedan en el volumen `prometheus_data`, 15 días).
+6. Apagarlo: `docker compose --profile observability down` (conserva `prometheus_data` y `grafana_data`).
+
+### 7.6 Inspector de base de datos (perfil `dev`)
+
+Un cliente de base de datos para mirar y corregir datos a mano (tablas `items`, `users`, `favorites`,
+`watch_history`, `login_lockouts`…). No es una pieza del portal: es una herramienta de desarrollo.
+
+1. Levanta el perfil: `make up-dev` (`docker compose --profile dev up -d`) y abre
+   <http://localhost:8081>.
+2. En Adminer elige el sistema **PostgreSQL**, servidor `db` (nombre interno de `dark-db`), usuario
+   `archivo` (`POSTGRES_USER` de `.env`) y la contraseña de `POSTGRES_PASSWORD`; base de datos
+   `archivo_oscuro`.
+3. Solo escucha en `127.0.0.1` y no tiene bloque en `proxy/Caddyfile`: no es accesible desde fuera.
+   Si algún día quisieras usarlo desde otro equipo, abre un túnel SSH
+   (`ssh -L 8081:127.0.0.1:8081 usuario@servidor`) en vez de publicarlo.
+4. No guarda estado propio (no tiene volumen): apagarlo no pierde nada.
+5. Para terminar, apágalo: `docker compose --profile dev down` (o `docker compose stop dark-adminer`).

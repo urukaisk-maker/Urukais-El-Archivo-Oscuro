@@ -19,6 +19,9 @@ Todo el sistema se define en un único `docker-compose.yml` (raíz del repositor
 | `jellystat-db` | `dark-jellystat-db` | `postgres:18-alpine` | No | `estadisticas` |
 | `jellystat` | `dark-jellystat` | `cyfershepard/jellystat:latest` | No | `estadisticas` |
 | `uptime-kuma` | `dark-monitor` | `louislam/uptime-kuma:2` | No | `monitorizacion` |
+| `prometheus` | `dark-prometheus` | `prom/prometheus:v2.55.1` | No | `observability` |
+| `grafana` | `dark-grafana` | `grafana/grafana:11.3.0` | No | `observability` |
+| `adminer` | `dark-adminer` | `adminer:4.8.1` | No | `dev` |
 
 > **Por qué Jellyfin lleva dos perfiles**: un servicio solo puede referenciar en `depends_on` a otro cuyo
 > perfil esté activo. Seerr (perfil `solicitudes`) depende de Jellyfin, así que Jellyfin comparte ese
@@ -32,8 +35,10 @@ Todo el sistema se define en un único `docker-compose.yml` (raíz del repositor
 - **Públicos**: solo `80` y `443` (TCP) y `443` (UDP, QUIC/HTTP3) publicados por `dark-proxy`.
 - **Solo localhost**: `127.0.0.1:3000` (API, para depurar), `127.0.0.1:8000` (documentación MkDocs,
   perfil `docs`), `127.0.0.1:8096` (Jellyfin, si está activo), `127.0.0.1:5055` (Seerr),
-  `127.0.0.1:3000` (Jellystat) y `127.0.0.1:3001` (Uptime Kuma) — los servicios con perfil solo existen
-  cuando se activa su perfil. El puerto de la documentación se puede cambiar con `DOCS_PORT` (`.env`)
+  `127.0.0.1:3000` (Jellystat), `127.0.0.1:3001` (Uptime Kuma), `127.0.0.1:3002` (Grafana) y
+  `127.0.0.1:8081` (Adminer) — los servicios con perfil solo existen
+  cuando se activa su perfil. Prometheus **no publica ningún puerto**: solo habla con Grafana
+  por la red interna. El puerto de la documentación se puede cambiar con `DOCS_PORT` (`.env`)
   si el 8000 está ocupado en el host.
 
 `make doctor` comprueba también ese puerto (lee `DOCS_PORT` de `.env`, 8000 por defecto) y distingue
@@ -55,6 +60,8 @@ respuesta, y `make salud` reintenta durante 30 s mientras arranca la API.
 | `jellystat_pgdata` | `/var/lib/postgresql/data` | Base de datos de estadísticas de Jellystat |
 | `jellystat_backup` | `/app/backend/backup-data` | Copias y exportaciones de Jellystat |
 | `uptime_kuma` | `/app/data` | Configuración, monitores e historial de Uptime Kuma |
+| `prometheus_data` | `/prometheus` | Series de métricas de Prometheus (retención 15 días) |
+| `grafana_data` | `/var/lib/grafana` | Paneles, usuarios y configuración de Grafana |
 | (bind) `./media` | `/media` (solo lectura) | Mediateca del archivo |
 | (bind) `./docs` y `mkdocs.yml` | `/docs` (solo lectura) | Sitio MkDocs |
 
