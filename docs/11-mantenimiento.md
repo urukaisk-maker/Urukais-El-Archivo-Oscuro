@@ -64,10 +64,39 @@ cd backend && npm update && cd ..   # dependencias de la API (revisar package-lo
 docker compose up -d --build
 ```
 
+### El portal va horneado en la imagen `dark-web`
+
+El portal es un sitio estático copiado **dentro** de la imagen `dark-web` (`frontend/Dockerfile`:
+`COPY public/ /usr/share/nginx/html/`). Por eso `git pull` **no** cambia lo que se ve en
+`http://localhost`: hay que reconstruir el contenedor.
+
+```bash
+git pull
+make up            # docker compose up -d --build → reconstruye dark-web y dark-api
+make migrar        # aplica migraciones idempotentes (p. ej. la 003 de trigramas)
+make salud
+```
+
+Comprobaciones rápidas:
+
+```bash
+docker compose exec dark-web grep -c 'cam-sombra' /usr/share/nginx/html/index.html   # > 0 → portal nuevo
+curl -s http://localhost/js/ambiente.js | grep -c fijarSombra                        # 1 → JS nuevo servido
+curl -sI http://localhost/css/estilos.css | grep -i cache-control                    # Cache-Control: no-cache
+```
+
+**Caché del navegador**: `frontend/nginx.conf` sirve HTML, CSS, JS y datos con `Cache-Control: no-cache`
+(revalidación por ETag/Last-Modified), de modo que tras reconstruir basta un refresco normal. Solo las
+imágenes (`/img/`) llevan 7 días de caché, y cada cambio es un archivo nuevo (sin riesgo de servir una
+versión antigua). Si tenías abierta la versión previa, un `Ctrl+Shift+R` la primera vez termina de
+descartarla.
+
 ### Migraciones de datos
 
-Los scripts de `backend/migrations/` solo se aplican en la inicialización del volumen `pgdata`. Para cambios
-posteriores, ejecuta el SQL a mano con `psql` o reinicia la base de datos (con copia previa).
+`/docker-entrypoint-initdb.d` solo ejecuta los `.sql` cuando el volumen `pgdata` se crea. En una
+instalación ya existente, aplica las migraciones idempotentes con `make migrar` (equivale a ejecutar
+`003_busqueda_trgm.sql` con `psql` dentro de `dark-db`). Reiniciar con `down -v` solo es aceptable en
+instalaciones nuevas y con copia previa.
 
 ### Regenerar el catálogo maestro
 
@@ -118,6 +147,7 @@ La API registra `MÉTODO RUTA → ESTADO (duración)`. Los errores no controlado
 | `permission denied while trying to connect to the docker API` | Usuario fuera del grupo `docker` o daemon parado | `sudo systemctl enable --now docker`; `sudo usermod -aG docker "$USER" && newgrp docker`; o `sudo make up` |
 | `.env` con formato de enlace copiado (`SITE_ADDRESS=[…](…)`) | Copia desde una vista con enlaces | Dejar solo el dominio: `SITE_ADDRESS=terror.urukais.com` (o `:80` en local); `make doctor` lo detecta |
 | `password authentication failed for user "archivo"` | Se cambió `POSTGRES_PASSWORD` con el volumen `pgdata` ya inicializado | Cambiar la contraseña con `ALTER USER` dentro de la base de datos (ver 10 · Despliegue) o `docker compose down -v` si es una instalación nueva |
+| El portal no muestra los cambios tras `git pull` | El portal estático vive dentro de la imagen `dark-web`; `git pull` no reconstruye el contenedor | `make up` (reconstruye `dark-web` y `dark-api`) y refrescar; si venías de una versión anterior, un `Ctrl+Shift+R` la primera vez (ver § 3) |
 
 ## 6. Limpieza
 
