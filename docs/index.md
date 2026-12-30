@@ -40,7 +40,7 @@ Todo el sistema funciona dentro de **Docker** (Docker Compose), se publica en el
 |---|---|---|
 | Portal (archivo) | <https://terror.urukais.com> | Contenedor `dark-web` (nginx) + `dark-proxy` (Caddy) |
 | API | `/api/*` en el mismo dominio | Contenedor `dark-api` (Node.js) |
-| Documentación | <https://docs.urukais.com> | Contenedor `dark-docs` (MkDocs Material) |
+| Documentación | <https://urukais.com/Urukais-El-Archivo-Oscuro/> (GitHub Pages) · <https://docs.urukais.com> si se publica el subdominio | Contenedor `dark-docs` (MkDocs Material) |
 | Reproductor multimedia | <https://media.urukais.com> | Contenedor `dark-media` (Jellyfin) |
 | Código y versionado | <https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro> | Git + GitHub |
 
@@ -51,7 +51,9 @@ Todo el sistema funciona dentro de **Docker** (Docker Compose), se publica en el
   [03 · Arquitectura](03-arquitectura.md).
 - Los comandos de ejemplo presuponen el directorio raíz del repositorio y Docker Compose en Linux (Garuda).
 - La documentación se sirve con MkDocs Material: `docker compose --profile docs up -d` y
-  <http://localhost:8000> (o `make up-docs`).
+  <http://localhost:8000> (o `make up-docs`). Si el 8000 está ocupado en el host, cambia `DOCS_PORT`
+  en `.env` y usa <http://localhost:8010>. También está publicada en
+  <https://urukais.com/Urukais-El-Archivo-Oscuro/>.
 
 > **Aviso de contenido.** El archivo contiene material de terror con fines de entretenimiento y archivo.
 > Los expedientes de creación propia están etiquetados como *testimonio*, *leyenda* o *ficción* según su
