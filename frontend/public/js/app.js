@@ -23,6 +23,19 @@ const SECCIONES = [
 
 const SIGLAS = Object.fromEntries(SECCIONES.map((s) => [s.id, s.sigla]));
 
+/* Carátulas del banco de imágenes: img/piezas/<slug>.jpg según el manifiesto */
+const CARATULAS = new Set();
+async function cargarCaratulas() {
+  try {
+    const respuesta = await fetch('./img/piezas/manifiesto.json');
+    if (!respuesta.ok) return;
+    const datos = await respuesta.json();
+    if (Array.isArray(datos?.piezas)) datos.piezas.forEach((slug) => CARATULAS.add(slug));
+  } catch {
+    /* sin carátulas disponibles: se usan los fondos por categoría */
+  }
+}
+
 const ETIQUETAS_ESTADO = {
   documentado: 'Documentado',
   testimonio: 'Testimonio',
@@ -154,11 +167,12 @@ function plantillaTarjeta(pieza) {
   const fav = estado.favoritos.has(pieza.slug);
   const duracion = etiquetaDuracion(pieza);
   const estadoClase = `estado-${pieza.status}`;
+  const tieneCaratula = CARATULAS.has(pieza.slug);
 
   return `
     <article class="tarjeta revelar" tabindex="0" role="button" data-slug="${esc(pieza.slug)}"
              aria-label="${esc(pieza.title)}${pieza.year ? `, ${pieza.year}` : ''}. Abrir ficha.">
-      <div class="tarjeta-portada" data-cat="${esc(categoria)}">
+      <div class="tarjeta-portada${tieneCaratula ? ' con-imagen' : ''}" data-cat="${esc(categoria)}"${tieneCaratula ? ` style="--imagen: url('img/piezas/${esc(pieza.slug)}.jpg')"` : ''}>
         <span class="tarjeta-siglo" aria-hidden="true">${sigla}</span>
         <span class="chip ${estadoClase}"><i></i>${esc(ETIQUETAS_ESTADO[pieza.status] || pieza.status)}</span>
         ${duracion ? `<span class="tarjeta-duracion">${esc(duracion)}</span>` : ''}
@@ -270,6 +284,7 @@ function plantillaFicha(pieza) {
   const sigla = SIGLAS[categoria] || '·';
   const esFav = estado.favoritos.has(pieza.slug);
   const estadoClase = `estado-${pieza.status}`;
+  const tieneCaratula = CARATULAS.has(pieza.slug);
 
   const acciones = [];
   if (estado.token) {
@@ -284,7 +299,7 @@ function plantillaFicha(pieza) {
   }
 
   return `
-    <div class="ficha-portada" data-cat="${esc(categoria)}">
+    <div class="ficha-portada${tieneCaratula ? ' con-imagen' : ''}" data-cat="${esc(categoria)}"${tieneCaratula ? ` style="--imagen: url('img/piezas/${esc(pieza.slug)}.jpg')"` : ''}>
       <span class="ficha-siglo" aria-hidden="true">${sigla}</span>
     </div>
     <div class="ficha-cuerpo">
@@ -788,7 +803,7 @@ function conectarAudio() {
 async function iniciar() {
   aplicarNoche(estado.noche, { silencioso: true });
 
-  await cargarCatalogo();
+  await Promise.all([cargarCatalogo(), cargarCaratulas()]);
   renderizarSecciones();
   actualizarEstadisticasPortada();
 

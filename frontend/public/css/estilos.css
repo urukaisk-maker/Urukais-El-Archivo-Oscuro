@@ -388,15 +388,31 @@ input[type='range']::-moz-range-thumb {
   text-align: center;
 }
 
-.hero-fondo {
+.hero-fondos {
   position: absolute;
   inset: 0;
   z-index: 0;
-  background: url('../img/hero-archivo.jpg') center / cover no-repeat;
-  filter: brightness(0.58) saturate(0.8) contrast(1.06);
-  transform: scale(1.04);
-  animation: respirar 26s ease-in-out infinite alternate;
+  overflow: hidden;
 }
+
+.hero-fondo {
+  position: absolute;
+  inset: 0;
+  background-position: center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  filter: brightness(0.58) saturate(0.8) contrast(1.06);
+  opacity: 0;
+  animation:
+    ciclo-portada 36s ease-in-out infinite,
+    respirar 26s ease-in-out infinite alternate;
+  will-change: opacity, transform;
+}
+
+/* Tres portadas que se funden entre sí (36 s por ciclo) */
+.hero-fondo-1 { background-image: url('../img/hero-archivo.jpg'); animation-delay: 0s, 0s; }
+.hero-fondo-2 { background-image: url('../img/hero-2.jpg'); animation-delay: 12s, -6s; }
+.hero-fondo-3 { background-image: url('../img/hero-3.jpg'); animation-delay: 24s, -12s; }
 
 .hero::before {
   content: '';
@@ -588,6 +604,33 @@ input[type='range']::-moz-range-thumb {
   padding: clamp(4rem, 9vh, 7rem) clamp(1.1rem, 3vw, 1.5rem);
 }
 
+.seccion-banner {
+  position: relative;
+  height: clamp(170px, 24vw, 300px);
+  margin-bottom: 1.6rem;
+  overflow: hidden;
+  background: #06060a var(--imagen) center / cover no-repeat;
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+}
+
+.seccion-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(180deg, rgba(6, 6, 10, 0.25) 0%, rgba(6, 6, 10, 0.1) 40%, rgba(6, 6, 10, 0.72) 82%, var(--fondo) 100%),
+    radial-gradient(80% 90% at 50% 45%, transparent 42%, rgba(4, 4, 8, 0.55) 100%);
+}
+
+.seccion-banner::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.02) 0 1px, transparent 1px 3px);
+}
+
 .seccion-cabecera {
   position: relative;
   display: flex;
@@ -743,6 +786,33 @@ input[type='range']::-moz-range-thumb {
   background:
     radial-gradient(120% 140% at 50% 20%, rgba(120, 130, 190, 0.28), transparent 55%),
     linear-gradient(160deg, #10121a, #0a0a10);
+}
+
+/* Carátulas del banco de imágenes */
+.tarjeta-portada.con-imagen {
+  background-image: var(--imagen);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.tarjeta-portada.con-imagen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(4, 4, 8, 0.55) 0%, rgba(4, 4, 8, 0.12) 38%, rgba(4, 4, 8, 0.3) 68%, rgba(4, 4, 8, 0.82) 100%);
+}
+
+.tarjeta-portada.con-imagen .tarjeta-siglo,
+.tarjeta-portada.con-imagen .chip,
+.tarjeta-portada.con-imagen .tarjeta-duracion {
+  z-index: 2;
+}
+
+.tarjeta-portada.con-imagen .tarjeta-siglo {
+  color: rgba(236, 229, 216, 0.22);
+  text-shadow: 0 0 26px rgba(0, 0, 0, 0.95);
 }
 
 /* Chip de estado */
@@ -1091,6 +1161,27 @@ input[type='range']::-moz-range-thumb {
   font-family: var(--tipografia-gotica);
   font-size: clamp(4rem, 9vw, 6rem);
   color: rgba(236, 229, 216, 0.14);
+}
+
+.ficha-portada.con-imagen {
+  background-image: var(--imagen);
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+.ficha-portada.con-imagen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, rgba(4, 4, 8, 0.45) 0%, rgba(4, 4, 8, 0.1) 45%, rgba(4, 4, 8, 0.75) 100%);
+}
+
+.ficha-portada.con-imagen .ficha-siglo {
+  position: relative;
+  z-index: 2;
+  color: rgba(236, 229, 216, 0.2);
 }
 
 .ficha-cuerpo {
@@ -1587,6 +1678,14 @@ body.noche .marca-sigilo {
   to { transform: scale(1.1) translateY(-1.2%); }
 }
 
+@keyframes ciclo-portada {
+  0% { opacity: 0; }
+  5% { opacity: 1; }
+  33% { opacity: 1; }
+  38% { opacity: 0; }
+  100% { opacity: 0; }
+}
+
 @keyframes parpadeo {
   0%, 100% { opacity: 1; }
   41% { opacity: 1; }
@@ -1625,6 +1724,16 @@ body.noche .marca-sigilo {
   .revelar {
     opacity: 1;
     transform: none;
+  }
+
+  .hero-fondo {
+    opacity: 1 !important;
+    animation: none !important;
+  }
+
+  .hero-fondo-2,
+  .hero-fondo-3 {
+    display: none;
   }
 }
 

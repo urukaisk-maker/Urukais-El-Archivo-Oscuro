@@ -126,3 +126,47 @@ probar cambios antes de llevarlos al repositorio.
 
 Ninguna de estas herramientas sustituye a los scripts ni al expediente técnico: son una capa de
 supervisión cómoda, no una pieza obligatoria del sistema.
+## 6. Banco de imágenes del portal
+
+Todas las imágenes del portal son **propias del archivo** (generadas para URUKAIS, sin material de terceros
+ni marcas de agua) y viven en `frontend/public/img/`. Se sirven desde `dark-web` (nginx) con caché larga.
+
+| Uso | Ruta | Tamaño / peso | Estado |
+|---|---|---|---|
+| Portada rotativa (3 capas) | `img/hero-archivo.jpg`, `img/hero-2.jpg`, `img/hero-3.jpg` | 1672×941 · 245–310 KB | 3 de 3 |
+| Banners de sección (6) | `img/secciones/<slug>.jpg` | 1672×941 · 185–271 KB | 6 de 6 |
+| Carátulas por pieza | `img/piezas/<slug>.jpg` + `manifiesto.json` | 1672×941 · ~250 KB | 2 de 20 (se completa por tandas) |
+
+### Portada rotativa
+
+`index.html` pinta tres capas (`.hero-fondo-1/2/3`) y CSS las funde en un ciclo de 36 s
+(`@keyframes ciclo-portada`: entra en 5 %, visible hasta el 33 %, se apaga en el 38 %), con
+`animation-delay` escalonado de 12 s y la respiración lenta (`respirar`) encima. Con
+`prefers-reduced-motion` se queda solo la primera portada y sin animación.
+
+### Banners de sección
+
+Cada `<section id="…">` lleva delante un `.seccion-banner` con la imagen en la variable CSS
+`--imagen` (`style="--imagen: url('img/secciones/<slug>.jpg')"`). Un degradado y una textura de líneas
+lo funden con el fondo del portal; el banner se oculta en pantallas muy estrechas si molesta
+(`clamp(170px, 24vw, 300px)` de alto).
+
+### Carátulas por pieza
+
+`app.js` lee `img/piezas/manifiesto.json` al arrancar (`cargarCaratulas()`), guarda los slugs en el
+conjunto `CARATULAS` y, si la pieza está en la lista, añade la clase `con-imagen` y la variable
+`--imagen: url('img/piezas/<slug>.jpg')` tanto en la **tarjeta** como en la **ficha**. Las piezas sin
+carátula siguen usando el fondo por categoría de siempre. Para añadir una carátula basta con:
+
+1. Copiar el archivo como `frontend/public/img/piezas/<slug>.jpg` (el slug exacto del catálogo).
+2. Añadir el slug al array `piezas` de `img/piezas/manifiesto.json`.
+3. Nada más: ni HTML ni CSS ni backend. Si se elimina la imagen, el manifiesto deja de listarla y el
+   portal vuelve al fondo de categoría sin romperse.
+
+### Convenciones para imágenes nuevas
+
+- 16:9 (1672×941 o superior), JPEG optimizado (~200–330 KB), oscuro y cinematográfico, **sin texto**.
+- Nombres: `img/hero-<n>.jpg` (portadas), `img/secciones/<slug>.jpg` (secciones) y
+  `img/piezas/<slug>.jpg` (carátulas, con el slug del catálogo).
+- Una portada nueva requiere tocar `index.html` (una capa más) y `estilos.css` (delay y variable de la
+  capa). Un banner nuevo es solo copiar el archivo si el id de la sección ya existe.

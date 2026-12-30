@@ -1,0 +1,7 @@
+{
+  "notas": "Carátulas disponibles en img/piezas/<slug>.jpg. El portal lee este manifiesto y solo aplica la imagen a las piezas listadas aquí; el resto usa el fondo de su categoría.",
+  "piezas": [
+    "expediente-001-el-hotel-del-cerro",
+    "expediente-002-hospital-san-lazaro"
+  ]
+}
