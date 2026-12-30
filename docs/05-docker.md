@@ -33,7 +33,8 @@ Todo el sistema se define en un único `docker-compose.yml` (raíz del repositor
 - **Solo localhost**: `127.0.0.1:3000` (API, para depurar), `127.0.0.1:8000` (documentación MkDocs,
   perfil `docs`), `127.0.0.1:8096` (Jellyfin, si está activo), `127.0.0.1:5055` (Seerr),
   `127.0.0.1:3000` (Jellystat) y `127.0.0.1:3001` (Uptime Kuma) — los servicios con perfil solo existen
-  cuando se activa su perfil.
+  cuando se activa su perfil. El puerto de la documentación se puede cambiar con `DOCS_PORT` (`.env`)
+  si el 8000 está ocupado en el host.
 
 ## 3. Volúmenes
 
