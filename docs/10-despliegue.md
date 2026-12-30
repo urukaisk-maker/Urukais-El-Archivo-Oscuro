@@ -51,6 +51,44 @@ Comprueba la propagación antes de levantar Caddy:
 dig +short terror.urukais.com
 ```
 
+> **Si el dominio no resuelve**: el registro `A` de `terror` ha desaparecido o tu IP pública ha
+> cambiado. Compruébalo con `dig +short terror.urukais.com @1.1.1.1` y `curl -s https://ifconfig.me`:
+> si el DNS devuelve una IP distinta (o nada), corrige el registro en el panel del DNS.
+
+### DNS dinámico (IP de operadora)
+
+El dominio `urukais.com` usa la zona DNS de **OVHcloud** (`ns200.anycast.me` / `dns200.anycast.me`).
+Si tu operadora cambia la IP pública, el portal deja de resolver hasta que actualizas el registro.
+La solución es un **DynHost** de OVH + el script del repositorio:
+
+1. OVHcloud → *Web Cloud* → *Dominios* → `urukais.com` → pestaña **DynHost**:
+   - *Gestionar acceso* → crear usuario (sufijo, subdominio `terror`, contraseña).
+   - *Añadir un DynHost* → subdominio `terror` → IP destino: tu IP pública actual
+     (OVH lo guarda como registro `A` con TTL 60).
+2. Pon las credenciales en `.env`:
+
+   ```bash
+   DYNDNS_HOSTNAME=terror.urukais.com
+   DYNDNS_USER=...
+   DYNDNS_PASSWORD=...
+   ```
+
+3. Prueba a mano:
+
+   ```bash
+   make ddns          # actualiza solo si la IP ha cambiado
+   make ddns-f        # fuerza la actualización
+   dig +short terror.urukais.com
+   ```
+
+4. Prográmalo con cron cada 15 minutos:
+
+   ```cron
+   */15 * * * * /ruta/al/repo/scripts/ddns-ovh.sh >> /var/log/ddns-ovh.log 2>&1
+   ```
+
+`scripts/ddns-ovh.sh` averigua la IP pública (`ifconfig.me`, `ipify.org`, `ident.me` o `myip.opendns.com`),
+la compara con lo que hay en el DNS y solo llama a OVH si ha cambiado (`good` / `nochg`).
 ## 4. Instalación del proyecto
 
 === "Producción (terror.urukais.com)"
