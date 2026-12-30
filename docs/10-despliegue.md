@@ -98,6 +98,22 @@ En el navegador:
 Sigue el procedimiento de [09 · Seguridad](09-seguridad.md) (§2). Es obligatorio antes de abrir el sitio al
 público.
 
+### Cambiar la contraseña de la base de datos después del primer arranque
+
+PostgreSQL **solo aplica `POSTGRES_PASSWORD` cuando inicializa el volumen `pgdata`** por primera vez. Si
+cambias la variable en `.env` y haces `docker compose up -d`, la API fallará con
+`password authentication failed for user "archivo"`. Dos formas de resolverlo:
+
+```bash
+# A) Instalación nueva sin datos propios (recomendado): recrear el volumen
+docker compose down -v && make up
+
+# B) Conservar los datos: cambiar la contraseña dentro de la base de datos
+docker compose exec db psql -U archivo -d archivo_oscuro \
+  -c "ALTER USER archivo WITH PASSWORD 'TU-NUEVA-CLAVE';"
+docker compose up -d        # recrea la API con la nueva variable
+```
+
 ### Crear la mediateca y las bibliotecas de Jellyfin (opcional)
 
 ```bash
