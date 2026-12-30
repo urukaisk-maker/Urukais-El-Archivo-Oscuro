@@ -103,6 +103,9 @@ services:
       RATE_LIMIT_LECTURA: ${RATE_LIMIT_LECTURA:-60}
       RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10}
       RATE_LIMIT_ESCRITURA: ${RATE_LIMIT_ESCRITURA:-30}
+      # Bloqueo temporal por cuenta tras fallos de login (se guarda en PostgreSQL)
+      AUTH_MAX_FALLOS: ${AUTH_MAX_FALLOS:-5}
+      AUTH_BLOQUEO_MIN: ${AUTH_BLOQUEO_MIN:-15}
     ports:
       # Solo localhost: para depuración. El acceso público va por Caddy.
       - "127.0.0.1:3000:3000"

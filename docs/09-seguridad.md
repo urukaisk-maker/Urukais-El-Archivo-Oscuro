@@ -73,7 +73,7 @@ El contenedor `dark-web` (nginx) repite las cabeceras básicas como segunda lín
 
 | Medida | Prioridad |
 |---|---|
-| Bloqueo temporal por cuenta/IP tras N fallos (backoff), sobre el límite de tasa ya activo (§ 9) | Media |
+| Backoff progresivo por IP y CAPTCHA en el registro (el bloqueo por cuenta ya está activo, § 10) | Baja |
 | CSP estricta en el portal (`default-src 'self'; … fonts.googleapis.com/fonts.gstatic.com`) | Alta |
 | Rotación de logs (logrotate o `json-file` con límites) | Media |
 | `fail2ban` sobre los logs de Caddy/nginx | Media |
@@ -159,13 +159,99 @@ Si aparece un 429 sostenido en `/api/salud` visto desde fuera, algo está llaman
 público en bucle: el healthcheck de Docker va por la red interna y no se limita. La prueba
 manual del límite está en `07-api.md` § 8.
 
-## 10. Registro y auditoría
+## 10. Bloqueo temporal por cuenta
+
+Complementa el límite de tasa por IP (§ 9): ese frena ráfagas desde una misma dirección, pero un
+atacante con IP rotativas seguiría probando credenciales. Este mecanismo protege **a la cuenta
+concreta**: tras varios fallos consecutivos queda bloqueada aunque los intentos lleguen desde IPs
+distintas. Módulo `backend/src/bloqueo.js`, aplicado en `POST /api/auth/login`
+(`backend/src/routes/auth.js`).
+
+| Parámetro | Valor por defecto | Variable de entorno |
+|---|---|---|
+| Fallos consecutivos permitidos | 5 | `AUTH_MAX_FALLOS` |
+| Duración del bloqueo | 15 minutos | `AUTH_BLOQUEO_MIN` |
+
+### Comportamiento
+
+- Los fallos se cuentan **por cuenta, no por IP**. La clave es `u:<id de users>` para una cuenta
+  existente —así `admin` y `admin@terror.urukais.com` comparten contador y alternar entre ambos no
+  esquiva el bloqueo— y `x:<identificador en minúsculas>` para un identificador inexistente.
+- Con `AUTH_MAX_FALLOS=5`, los **cinco primeros** intentos fallidos responden
+  `401 credenciales_invalidas`; ese quinto fallo deja la cuenta bloqueada y **del sexto en
+  adelante** la respuesta es `429 demasiadas_peticiones` con `Retry-After` (segundos que faltan) y
+  el mensaje `Demasiados intentos fallidos. Reinténtalo en N s.`
+- **No se revela qué cuentas existen**: el cuerpo del `401` es idéntico para una contraseña
+  incorrecta y para un identificador inexistente, y el `429` de una cuenta bloqueada es idéntico al
+  de un identificador inexistente que ha agotado su cupo. Durante el bloqueo se rechaza todo
+  intento con esa cuenta, aunque la contraseña sea correcta.
+- **Reinicio del contador**: un inicio de sesión correcto borra la fila; un bloqueo vencido se
+  reinicia solo en el siguiente fallo.
+- **Persistencia en PostgreSQL**: el estado vive en la tabla `login_lockouts` (migración
+  `004_bloqueo_cuentas.sql`), no en memoria. Sobrevive a reinicios de la API y funciona con varias
+  instancias. Si la migración 004 no está aplicada, la API lo avisa una vez en consola
+  (`[bloqueo] falta la tabla login_lockouts…`) y el login sigue funcionando sin bloqueo.
+- **Registro**: cada bloqueo deja una línea
+  `[bloqueo] cuenta bloqueada · clave u:1 · 5 fallos consecutivos · 900 s`.
+
+### Configuración
+
+```bash
+# .env
+AUTH_MAX_FALLOS=5
+AUTH_BLOQUEO_MIN=15
+
+make migrar            # aplica la migración 004 (idempotente) en bases de datos ya creadas
+docker compose up -d   # reinicia dark-api con las variables nuevas
+```
+
+Las bases de datos recién creadas aplican la 004 solas (`/docker-entrypoint-initdb.d`). Si la API
+arrancó antes de aplicar la migración, reiníciala (`docker compose up -d`) para que detecte la tabla.
+
+### Desbloquear una cuenta a mano
+
+No hay panel de administración todavía (está reservado); se hace con SQL:
+
+```bash
+# Ver el estado de las cuentas con intentos registrados
+docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "SELECT clave, fallos, bloqueado_hasta, actualizado_en FROM login_lockouts ORDER BY actualizado_en DESC LIMIT 10;"
+
+# Desbloquear la cuenta del usuario «admin» (id 1) sin esperar a que expire
+docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "UPDATE login_lockouts SET fallos = 0, bloqueado_hasta = NULL, actualizado_en = now() WHERE clave = 'u:1';"
+
+# O desbloquear a todo el mundo
+docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" \
+  -c "DELETE FROM login_lockouts;"
+```
+
+El id de `users` se consulta con `SELECT id, username FROM users;`.
+
+### Qué protege y qué no
+
+| Riesgo | ¿Mitigado? |
+|---|---|
+| Fuerza bruta contra una cuenta desde IP rotativas | Sí: 5 fallos y bloqueo de 15 minutos |
+| Denegación de servicio sobre una cuenta (un tercero la bloquea gastando 5 intentos) | Parcial: es el precio de proteger la cuenta; se mitiga con `AUTH_MAX_FALLOS` más alto, desbloqueo manual o CAPTCHA |
+| Bots probando cuentas inexistentes | Se cuentan igual (misma respuesta), pero no afectan a cuentas reales |
+| Fuga de existencia de cuentas | No: los `401` y los `429` son idénticos exista o no la cuenta |
+
+### Monitorización
+
+```bash
+docker compose logs --tail=50 api | grep '\[bloqueo\]'
+```
+
+La prueba manual está en `07-api.md` § 9.
+
+## 11. Registro y auditoría
 
 - La API registra cada petición en la consola del contenedor (`docker compose logs api`).
 - Los errores no controlados se escriben en `stderr` con marca `[api]`.
 - Se recomienda conservar los registros al menos 30 días.
 
-## 11. Lista de comprobación previa a publicar
+## 12. Lista de comprobación previa a publicar
 
 - [ ] `JWT_SECRET` y `POSTGRES_PASSWORD` únicos y robustos.
 - [ ] Contraseña de `admin` cambiada tras el primer arranque.
@@ -174,6 +260,7 @@ manual del límite está en `07-api.md` § 8.
 - [ ] Firewall con solo 80/443 abiertos.
 - [ ] `https://terror.urukais.com/api/salud` responde `estado: ok`.
 - [ ] Límite de tasa comprobado: 10 `401` y luego `429` con `Retry-After` en login (§ 9).
+- [ ] Bloqueo por cuenta comprobado: 5 fallos `401`, el 6.º `429` con `Retry-After` (§ 10).
 - [ ] Cabecera HSTS presente.
 - [ ] `scripts/backup.sh` ejecutado y copia verificada.
 - [ ] Contenido alojado revisado en cuanto a derechos de autor.

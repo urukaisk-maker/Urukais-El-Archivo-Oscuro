@@ -207,7 +207,7 @@ curl -s 'https://terror.urukais.com/api/estadisticas'
 | 404 | `no_encontrado` | Pieza o ruta inexistente |
 | 404 | `ruta_no_encontrada` | Ruta `/api/*` desconocida |
 | 409 | `ya_existe` | Usuario o correo duplicados |
-| 429 | `demasiadas_peticiones` | Límite de tasa por IP superado (ver §8) |
+| 429 | `demasiadas_peticiones` | Límite de tasa por IP superado (§8) o cuenta bloqueada tras fallos de login (§9) |
 | 500 | `error_interno` | Error no controlado (se registra en consola) |
 | 503 | — | `/api/salud` con la base de datos caída |
 
@@ -222,6 +222,11 @@ curl -s 'https://terror.urukais.com/api/estadisticas'
   la autenticación**: lectura 60/min, autenticación 10/min, escritura 30/min (ventana deslizante de 60 s;
   `429` + `Retry-After`). Las peticiones sin `X-Forwarded-For` (internas de Docker) no se limitan.
   Límites y variables: 09-seguridad § 9 · prueba manual: § 8 de este documento.
+- Bloqueo temporal por cuenta (`backend/src/bloqueo.js`): tras `AUTH_MAX_FALLOS` fallos
+  consecutivos (5 por defecto) la cuenta queda bloqueada `AUTH_BLOQUEO_MIN` minutos (15) y responde
+  `429` + `Retry-After` aunque la contraseña sea correcta. El contador es por cuenta (no por IP), se
+  guarda en PostgreSQL (`login_lockouts`, migración 004) y el mensaje es idéntico exista o no la
+  cuenta. Detalle: 09-seguridad § 10 · prueba manual: § 9 de este documento.
 
 ## 7. Próximos pasos
 
@@ -268,3 +273,52 @@ Notas:
 - Para ajustar los límites: `RATE_LIMIT_LECTURA`, `RATE_LIMIT_AUTH`, `RATE_LIMIT_ESCRITURA` en `.env`
   y `docker compose up -d` (ver 09-seguridad § 9).
 - Exponer `similitud` también en `/api/items` cuando hay `q` (hoy solo en la búsqueda con trigramas).
+
+## 9. Prueba manual del bloqueo por cuenta (`429` tras N fallos)
+
+Con `AUTH_MAX_FALLOS=5` (por defecto), los **cinco primeros** intentos fallidos con la misma cuenta
+devuelven `401 credenciales_invalidas` y **del sexto en adelante** la respuesta es
+`429 demasiadas_peticiones` con `Retry-After`. El contador es por cuenta, así que da igual si
+alternas `username` y `email`.
+
+```bash
+# 6 intentos fallidos seguidos con la misma cuenta
+for i in $(seq 1 6); do
+  curl -s -o /dev/null -w '%{http_code} ' -X POST http://localhost/api/auth/login \
+    -H 'Content-Type: application/json' -d '{"username":"admin","password":"incorrecta"}'
+done; echo
+# Esperado: 401 401 401 401 401 429
+```
+
+Ver las cabeceras y el cuerpo del bloqueo:
+
+```bash
+curl -s -i -X POST http://localhost/api/auth/login \
+  -H 'Content-Type: application/json' -d '{"username":"admin","password":"incorrecta"}' \
+  | grep -i -E '^(HTTP|retry-after)'
+# HTTP/2 429 · retry-after: 900
+
+curl -s -X POST http://localhost/api/auth/login \
+  -H 'Content-Type: application/json' -d '{"username":"admin","password":"incorrecta"}'
+# { "error": "demasiadas_peticiones", "mensaje": "Demasiados intentos fallidos. Reinténtalo en 900 s." }
+```
+
+Notas:
+
+- Si acabas de hacer la prueba de § 8 (límite de tasa), espera un minuto antes de esta: el cubo
+  `auth` admite 10 peticiones/minuto por IP y, si está lleno, el `429` vendría del límite de tasa.
+- **La contraseña correcta también da 429 durante el bloqueo**: el bloqueo se comprueba antes de
+  validar la contraseña. Espera a que expire (o desbloquea con SQL, 09-seguridad § 10) y vuelve a
+  entrar con normalidad.
+- **No se filtra qué cuentas existen**: `POST /auth/login` con `{"username":"no-existe","password":"x"}`
+  da los mismos `401` y, al agotar el cupo, el mismo `429` y el mismo cuerpo que la cuenta `admin`.
+- **Persistencia**: tras `docker compose restart api` el bloqueo sigue activo (el estado está en la
+  tabla `login_lockouts`). Compruébalo con
+  `docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT * FROM login_lockouts;"`.
+- **Desbloqueo manual**:
+  `docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "UPDATE login_lockouts SET fallos = 0, bloqueado_hasta = NULL WHERE clave = 'u:1';"`
+- **Prueba rápida con otro umbral**: en `.env`, `AUTH_MAX_FALLOS=3` y `AUTH_BLOQUEO_MIN=1`;
+  `docker compose up -d`; entonces el cuarto intento ya responde `429` y el bloqueo dura 60 s.
+- **Registro**: `docker compose logs --tail=20 api | grep '\[bloqueo\]'`.
+- **Si no has aplicado la migración 004**, la API no bloquea y lo avisa en consola una vez
+  (`[bloqueo] falta la tabla login_lockouts…`). Ejecuta `make migrar`.

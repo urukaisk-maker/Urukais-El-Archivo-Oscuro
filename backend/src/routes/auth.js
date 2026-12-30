@@ -5,6 +5,13 @@
 import { Router } from 'express';
 import { consultar } from '../db.js';
 import { cifrarContrasena, verificarContrasena, firmarToken, exigirSesion } from '../auth.js';
+import {
+  claveDeCuenta,
+  hayTablaBloqueo,
+  segundosDeBloqueo,
+  registrarFallo,
+  limpiarBloqueo,
+} from '../bloqueo.js';
 
 const router = Router();
 
@@ -16,6 +23,15 @@ function responderSesion(res, usuario, codigo = 200) {
   return res.status(codigo).json({
     token,
     usuario: { id: usuario.id, username: usuario.username, email: usuario.email, role: usuario.role },
+  });
+}
+
+/** Respuesta de cuenta bloqueada: 429 + Retry-After. Mensaje idéntico exista o no la cuenta. */
+function responderBloqueo(res, esperaS) {
+  res.set('Retry-After', String(esperaS));
+  return res.status(429).json({
+    error: 'demasiadas_peticiones',
+    mensaje: `Demasiados intentos fallidos. Reinténtalo en ${esperaS} s.`,
   });
 }
 
@@ -77,11 +93,32 @@ router.post('/login', async (req, res, next) => {
     );
     const usuario = rows[0];
 
-    // Mensaje genérico para no revelar qué cuentas existen
+    // Bloqueo por cuenta (tabla login_lockouts). Si la migración 004 no está
+    // aplicada, se avisa una vez y el login sigue funcionando sin bloqueo.
+    const clave = claveDeCuenta(usuario, identificador);
+    const bloqueoActivo = await hayTablaBloqueo(consultar);
+
+    if (bloqueoActivo) {
+      const espera = await segundosDeBloqueo(consultar, clave);
+      if (espera > 0) return responderBloqueo(res, espera);
+    }
+
+    // Mensaje genérico para no revelar qué cuentas existen: es el mismo si la
+    // cuenta no existe, si la contraseña es incorrecta o si el cupo de fallos
+    // se ha agotado (el bloqueo se comunica con 429 en el intento siguiente).
     if (!usuario || !verificarContrasena(password, usuario.password_hash)) {
+      if (bloqueoActivo) {
+        const { fallos, bloqueado, esperaS } = await registrarFallo(consultar, clave);
+        if (bloqueado) {
+          console.warn(
+            `[bloqueo] cuenta bloqueada · clave ${clave} · ${fallos} fallos consecutivos · ${esperaS} s`,
+          );
+        }
+      }
       return res.status(401).json({ error: 'credenciales_invalidas', mensaje: 'Credenciales incorrectas.' });
     }
 
+    if (bloqueoActivo) await limpiarBloqueo(consultar, clave);
     return responderSesion(res, usuario);
   } catch (error) {
     return next(error);

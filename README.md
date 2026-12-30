@@ -163,7 +163,9 @@ Documentación completa en `docs/07-api.md` y **contrato OpenAPI 3.1** en `docs/
 visor interactivo (`docs/openapi/viewer.html`, Swagger UI vendorizado, sin CDN) y tabla de endpoints en
 `docs/api.md`. Límite de tasa por IP: 60/min lectura, 10/min autenticación, 30/min escritura (`429` +
 `Retry-After`, exentas las peticiones internas sin `X-Forwarded-For`). Para comprobar que el contrato sigue
-cubriendo el backend: `python3 scripts/validar-openapi.py`.
+cubriendo el backend: `python3 scripts/validar-openapi.py`. Además, tras 5 fallos consecutivos de login
+(por cuenta, no por IP; `AUTH_MAX_FALLOS` / `AUTH_BLOQUEO_MIN`, estado en PostgreSQL) la cuenta se bloquea 15 min
+y responde `429` + `Retry-After`.
 
 > **Instalaciones ya existentes**: tras `git pull`, aplica la migración idempotente de búsqueda con
 > `make migrar` (la 003 solo se ejecuta sola en bases de datos recién creadas).
