@@ -1,0 +1,71 @@
+# URUKAIS — EL ARCHIVO OSCURO · Configuración de MkDocs Material
+# Construcción:  mkdocs build        ·  Servidor local:  mkdocs serve
+# En Docker:     docker compose --profile docs up -d   →  http://localhost:8000
+
+site_name: Urukais — El Archivo Oscuro
+site_description: Documentación técnica del archivo audiovisual de terror (terror.urukais.com)
+site_author: Urukais
+site_url: https://docs.urukais.com/
+repo_url: https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro
+repo_name: Urukais-El-Archivo-Oscuro
+edit_uri: edit/master/docs/
+copyright: Copyright &copy; 2026 Urukais · terror.urukais.com
+
+theme:
+  name: material
+  language: es
+  palette:
+    - scheme: slate
+      primary: black
+      accent: red
+      toggle:
+        icon: material/weather-night
+        name: Cambiar a modo claro
+    - scheme: default
+      primary: black
+      accent: red
+      toggle:
+        icon: material/weather-sunny
+        name: Cambiar a modo oscuro
+  font: false
+  icon:
+    logo: material/archive-outline
+    repo: fontawesome/brands/github
+  features:
+    - navigation.sections
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - toc.follow
+
+nav:
+  - Inicio: index.md
+  - 01 · Memoria del proyecto: 01-memoria-del-proyecto.md
+  - 02 · Requisitos: 02-requisitos.md
+  - 03 · Arquitectura: 03-arquitectura.md
+  - 04 · Diseño visual: 04-diseno-visual.md
+  - 05 · Docker: 05-docker.md
+  - 06 · Base de datos: 06-base-de-datos.md
+  - 07 · API: 07-api.md
+  - 08 · Multimedia: 08-multimedia.md
+  - 09 · Seguridad: 09-seguridad.md
+  - 10 · Despliegue: 10-despliegue.md
+  - 11 · Mantenimiento: 11-mantenimiento.md
+  - 12 · Manual de usuario: 12-manual-de-usuario.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js

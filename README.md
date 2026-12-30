@@ -1,1 +1,186 @@
-# Urukais-El-Archivo-Oscuro
+# 🦇 URUKAIS — El Archivo Oscuro
+
+**Archivo audiovisual de terror, misterio y horror documental** · `terror.urukais.com`
+Un proyecto de [Urukais](https://urukais.com) · Documentación: [docs.urukais.com](https://docs.urukais.com)
+
+![Portada del archivo](frontend/public/img/hero-archivo.jpg)
+
+---
+
+## Qué es
+
+**URUKAIS — El Archivo Oscuro** es una plataforma web personal dedicada al terror documental, el cine de
+horror clásico, los vídeos inquietantes, la biblioteca oscura, la mitología y la cámara sonora. No es un
+«Netflix con plantilla oscura»: es un **archivo secreto**, con identidad visual siniestra, sonido
+sintetizado en vivo y fichas que declaran con honestidad su nivel de evidencia.
+
+Todo funciona dentro de **Docker** (Docker Compose), se publica en `terror.urukais.com` con HTTPS
+automático y su código vive en GitHub.
+
+## Seis secciones
+
+| | Sección | Contenido |
+|---|---|---|
+| I | **Expedientes** | Casos y misterios reconstruidos (documentales) |
+| II | **Cinemateca del terror** | Cine clásico en dominio público (*Nosferatu*, *Caligari*, *La noche de los muertos vivientes*…) |
+| III | **Vídeos inquietantes** | Cortometrajes y cintas recuperadas de creación propia |
+| IV | **Biblioteca oscura** | Dossiers, transcripciones y catálogos |
+| V | **Mitología y leyendas** | Leyendas de tradición oral reelaboradas |
+| VI | **Cámara sonora** | Ambientes sintetizados (dron, viento, órgano, latido) |
+
+## Características
+
+- **Portal estático** (HTML, CSS y JavaScript sin framework) con grano de película, niebla, viñeta,
+  tipografía gótica y **Modo Noche**.
+- **API REST** en Node.js + Express + PostgreSQL 16 con búsqueda a texto completo en español.
+- **Cuentas y área personal**: registro, inicio de sesión (JWT + scrypt), favoritos e historial.
+- **Cámara sonora** sintetizada con Web Audio API: sin archivos, sin derechos de terceros, sin autoplay.
+- **Respaldo local**: si la API no responde, el portal funciona con una instantánea `catalogo.json`.
+- **Infraestructura Docker**: Caddy (HTTPS), nginx (portal), Node (API), PostgreSQL, y perfiles opcionales
+  para **Jellyfin** (multimedia) y **MkDocs Material** (documentación).
+- **Expediente técnico completo** (12 documentos + índice) en `docs/`.
+- **Copias de seguridad** automatizadas (`scripts/backup.sh`).
+
+## Puesta en marcha
+
+Requisitos: Linux (probado en Garuda), Docker Engine 24+ y el plugin `docker compose` v2.
+
+```bash
+git clone https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro.git
+cd Urukais-El-Archivo-Oscuro
+
+cp .env.example .env          # edita secretos: POSTGRES_PASSWORD y JWT_SECRET
+make up                       # docker compose up -d --build
+
+make salud                    # comprueba la API en http://127.0.0.1:3000/api/salud
+```
+
+Abre <http://localhost> (o `https://terror.urukais.com` si el DNS ya apunta al servidor).
+
+### Perfiles opcionales
+
+```bash
+make up-media    # Jellyfin (servidor multimedia) en http://localhost:8096
+make up-docs     # Documentación MkDocs en http://localhost:8000
+```
+
+Para publicarlos en subdominios propios (`media.urukais.com`, `docs.urukais.com`), descomenta el bloque
+correspondiente en `proxy/Caddyfile` y crea los registros DNS.
+
+### Pruebas locales sin dominio
+
+En `.env`, pon `SITE_ADDRESS=:80` y Caddy servirá HTTP plano en el puerto 80.
+
+## Estructura del repositorio
+
+```
+Urukais-El-Archivo-Oscuro/
+├── backend/                  API REST (Node.js + Express + PostgreSQL)
+│   ├── Dockerfile
+│   ├── migrations/           001_esquema.sql · 002_datos.sql (seed)
+│   └── src/                  server.js · db.js · auth.js · routes/
+├── frontend/                 Portal estático (nginx)
+│   ├── Dockerfile · nginx.conf
+│   └── public/               index.html · css/ · js/ · img/ · data/catalogo.json
+├── proxy/Caddyfile           HTTPS automático y reparto de rutas
+├── docs/                     Expediente técnico (MkDocs)
+├── media/                    Mediateca (no versionada; estructura con .gitkeep)
+├── scripts/
+│   ├── generar-datos.mjs     Genera seed SQL + instantánea JSON desde una sola fuente
+│   └── backup.sh             Copia de seguridad (base de datos + configuración)
+├── .github/workflows/        Publicación de la documentación en GitHub Pages
+├── docker-compose.yml        Pila de servicios y perfiles (media, docs)
+├── Makefile                  Atajos: up · down · logs · salud · backup · rebuild
+├── mkdocs.yml                Configuración de la documentación
+└── .env.example              Variables de entorno (plantilla)
+```
+
+## Servicios
+
+| Contenedor | Imagen | Puerto interno | Responsabilidad |
+|---|---|---|---|
+| `dark-proxy` | `caddy:2-alpine` | 80/443 | HTTPS, cabeceras, reparto de rutas |
+| `dark-web` | `nginx:1.27-alpine` (build) | 80 | Portal estático |
+| `dark-api` | `node:22-alpine` (build) | 3000 | API REST, autenticación, favoritos |
+| `dark-db` | `postgres:16-alpine` | 5432 | Catálogo, usuarios, favoritos, historial |
+| `dark-media` | `jellyfin/jellyfin:12.4` | 8096 | Reproducción multimedia (perfil `media`) |
+| `dark-docs` | `squidfunk/mkdocs-material` | 8000 | Documentación (perfil `docs`) |
+
+## Catálogo inicial
+
+El seed incluye **20 piezas** (4 expedientes, 6 películas de dominio público, 3 vídeos propios, 3 documentos,
+2 leyendas, 2 ambientes sonoros), **6 categorías**, **46 etiquetas** y un usuario `admin` con rol
+`archivista`.
+
+> ⚠️ **Credenciales iniciales**: `admin` / `Urukais#2026`. **Cámbialas en el primer arranque**
+> (procedimiento en `docs/09-seguridad.md`).
+
+Regenerar el catálogo maestro (seed SQL + instantánea del portal):
+
+```bash
+node scripts/generar-datos.mjs
+```
+
+## API (resumen)
+
+| Método | Ruta | Descripción |
+|---|---|---|
+| GET | `/api/salud` | Healthcheck de API y base de datos |
+| GET | `/api/categorias` · `/api/items` · `/api/items/:slug` · `/api/busqueda?q=` | Catálogo |
+| GET | `/api/etiquetas` · `/api/estadisticas` | Metadatos y estadísticas |
+| POST | `/api/auth/registro` · `/api/auth/login` | Cuentas y sesión (JWT) |
+| GET | `/api/auth/me` · `/api/favoritos` · `/api/historial` | Área personal (con sesión) |
+| POST/DELETE | `/api/favoritos/:itemId` | Favoritos (con sesión) |
+
+Filtros de `/api/items`: `categoria`, `kind`, `status`, `anio`, `pais`, `tag`, `q`, `destacadas`, `limite`,
+`offset`. Documentación completa en `docs/07-api.md`.
+
+## Sonido y Modo Noche
+
+- La **cámara sonora** sintetiza el ambiente en el navegador (Web Audio): dron, viento, órgano y latido, con
+  mezclas *Archivo*, *Niebla*, *Órgano* y *Latido*.
+- Nunca suena sin un gesto del usuario; recuerda volumen y ambiente en `localStorage`.
+- El **Modo Noche** oscurece y enfría el portal y, si el sonido está activo, cambia al ambiente «Noche».
+
+## Documentación
+
+El expediente técnico completo (13 archivos) está en `docs/` y se sirve con MkDocs Material:
+
+```bash
+make up-docs                     # http://localhost:8000
+# o sin Docker:
+pip install "mkdocs-material>=9.5" && mkdocs serve
+```
+
+| Documento | Contenido |
+|---|---|
+| [01 · Memoria](docs/01-memoria-del-proyecto.md) | Visión, objetivos, alcance y riesgos |
+| [02 · Requisitos](docs/02-requisitos.md) | Requisitos funcionales y no funcionales |
+| [03 · Arquitectura](docs/03-arquitectura.md) | Componentes, flujos y decisiones (ADR) |
+| [04 · Diseño visual](docs/04-diseno-visual.md) | Identidad, color, tipografía, wireframes |
+| [05 · Docker](docs/05-docker.md) | Contenedores, redes, volúmenes y perfiles |
+| [06 · Base de datos](docs/06-base-de-datos.md) | Modelo, índices y migraciones |
+| [07 · API](docs/07-api.md) | Endpoints y ejemplos |
+| [08 · Multimedia](docs/08-multimedia.md) | Jellyfin, FFmpeg, derechos y cámara sonora |
+| [09 · Seguridad](docs/09-seguridad.md) | Autenticación, secretos, red y hardening |
+| [10 · Despliegue](docs/10-despliegue.md) | Instalación, DNS, HTTPS y publicación |
+| [11 · Mantenimiento](docs/11-mantenimiento.md) | Rutinas, copias e incidencias |
+| [12 · Manual de usuario](docs/12-manual-de-usuario.md) | Guía para visitantes |
+
+## Copias de seguridad
+
+```bash
+./scripts/backup.sh               # pg_dump + configuración → ./backups
+./scripts/backup.sh --con-media   # incluye la mediateca (pesada)
+```
+
+## Derechos y contenido
+
+Las obras audiovisuales alojadas en la mediateca son de **dominio público** o de **creación propia**. Los
+expedientes de creación propia se etiquetan como *testimonio*, *leyenda* o *ficción* según su nivel de
+evidencia: no representan hechos reales. La música ambiental se sintetiza en vivo y no incluye material de
+terceros.
+
+## Licencia
+
+[MIT](LICENSE) © 2026 Urukais — terror.urukais.com

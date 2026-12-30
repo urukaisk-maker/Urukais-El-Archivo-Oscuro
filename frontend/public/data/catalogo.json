@@ -1,0 +1,701 @@
+{
+  "total": 20,
+  "items": [
+    {
+      "id": 1,
+      "slug": "expediente-001-el-hotel-del-cerro",
+      "title": "Expediente 001 · El Hotel del Cerro",
+      "subtitle": "Cuarenta y siete habitaciones y ninguna ventana al exterior",
+      "kind": "documental",
+      "year": 2021,
+      "country": "España",
+      "duration_minutes": 48,
+      "synopsis": "Entre 1987 y 1994, un hotel de montaña recibió visitas que nunca figuraron en el libro de registro. Este expediente reconstruye las declaraciones del personal y las cintas halladas en el sótano del edificio.",
+      "status": "testimonio",
+      "classification": "16+",
+      "content_url": null,
+      "featured": true,
+      "category": {
+        "slug": "expedientes",
+        "name": "Expedientes"
+      },
+      "tags": [
+        {
+          "slug": "desapariciones",
+          "name": "Desapariciones"
+        },
+        {
+          "slug": "hotel",
+          "name": "Hotel"
+        },
+        {
+          "slug": "anos-80",
+          "name": "Años 80"
+        },
+        {
+          "slug": "testimonios",
+          "name": "Testimonios"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "slug": "expediente-002-hospital-san-lazaro",
+      "title": "Expediente 002 · Hospital San Lázaro",
+      "subtitle": "Lo que los informes llamaban «ruido de fondo»",
+      "kind": "documental",
+      "year": 2019,
+      "country": "España",
+      "duration_minutes": 52,
+      "synopsis": "Un hospital comarcal que cierra sus puertas cada noche a las once en punto. Las enfermeras de guardia describen un quinto piso que no aparece en los planos y unas luces que se encienden solas en el ala vieja.",
+      "status": "leyenda",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "expedientes",
+        "name": "Expedientes"
+      },
+      "tags": [
+        {
+          "slug": "hospital",
+          "name": "Hospital"
+        },
+        {
+          "slug": "leyendas-urbanas",
+          "name": "Leyendas urbanas"
+        },
+        {
+          "slug": "enfermeria",
+          "name": "Enfermería"
+        },
+        {
+          "slug": "testimonios",
+          "name": "Testimonios"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "slug": "expediente-003-el-silencio-de-atapuerca",
+      "title": "Expediente 003 · El silencio de Atapuerca",
+      "subtitle": "Cuarenta minutos de grabación que nadie firma",
+      "kind": "documental",
+      "year": 2020,
+      "country": "España",
+      "duration_minutes": 61,
+      "synopsis": "Una expedición espeleológica en la sierra burgalesa graba cuarenta minutos de silencio absoluto. Cuando la cinta se rebobina en el archivo, hay voces donde solo debería haber aire.",
+      "status": "documentado",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "expedientes",
+        "name": "Expedientes"
+      },
+      "tags": [
+        {
+          "slug": "espeleologia",
+          "name": "Espeleología"
+        },
+        {
+          "slug": "grabaciones",
+          "name": "Grabaciones"
+        },
+        {
+          "slug": "burgos",
+          "name": "Burgos"
+        },
+        {
+          "slug": "silencio",
+          "name": "Silencio"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "slug": "expediente-004-las-voces-de-la-niebla",
+      "title": "Expediente 004 · Las voces de la niebla",
+      "subtitle": "Testimonios de la costa norte, invierno de 1983",
+      "kind": "documental",
+      "year": 2022,
+      "country": "España",
+      "duration_minutes": 44,
+      "synopsis": "Durante un temporal, once vecinos de un pueblo costero aseguran haber oído llamar desde el mar con sus propios nombres. Las actas municipales de aquellos días solo registran la niebla.",
+      "status": "testimonio",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "expedientes",
+        "name": "Expedientes"
+      },
+      "tags": [
+        {
+          "slug": "costa",
+          "name": "Costa"
+        },
+        {
+          "slug": "testimonios",
+          "name": "Testimonios"
+        },
+        {
+          "slug": "invierno",
+          "name": "Invierno"
+        },
+        {
+          "slug": "norte",
+          "name": "Norte"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "slug": "nosferatu-1922",
+      "title": "Nosferatu, eine Symphonie des Grauens",
+      "subtitle": "F. W. Murnau · 1922 · dominio público",
+      "kind": "pelicula",
+      "year": 1922,
+      "country": "Alemania",
+      "duration_minutes": 94,
+      "synopsis": "La sombra que entra por la ventana. El primer vampiro del cine mudo, en una restauración que respeta el grano y la inquietud originales.",
+      "status": "ficcion",
+      "classification": "13+",
+      "content_url": null,
+      "featured": true,
+      "category": {
+        "slug": "cinemateca",
+        "name": "Cinemateca del terror"
+      },
+      "tags": [
+        {
+          "slug": "clasico",
+          "name": "Clásico"
+        },
+        {
+          "slug": "vampiros",
+          "name": "Vampiros"
+        },
+        {
+          "slug": "expresionismo",
+          "name": "Expresionismo"
+        },
+        {
+          "slug": "cine-mudo",
+          "name": "Cine mudo"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "slug": "gabinete-del-doctor-caligari-1920",
+      "title": "El gabinete del Dr. Caligari",
+      "subtitle": "Robert Wiene · 1920 · dominio público",
+      "kind": "pelicula",
+      "year": 1920,
+      "country": "Alemania",
+      "duration_minutes": 77,
+      "synopsis": "Un sonámbulo, un hipnotizador y un pueblo que se deforma como una pesadilla pintada. El manifiesto del expresionismo alemán.",
+      "status": "ficcion",
+      "classification": "13+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "cinemateca",
+        "name": "Cinemateca del terror"
+      },
+      "tags": [
+        {
+          "slug": "clasico",
+          "name": "Clásico"
+        },
+        {
+          "slug": "expresionismo",
+          "name": "Expresionismo"
+        },
+        {
+          "slug": "cine-mudo",
+          "name": "Cine mudo"
+        },
+        {
+          "slug": "sombras",
+          "name": "Sombras"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "slug": "noche-de-los-muertos-vivientes-1968",
+      "title": "La noche de los muertos vivientes",
+      "subtitle": "George A. Romero · 1968 · dominio público",
+      "kind": "pelicula",
+      "year": 1968,
+      "country": "EE. UU.",
+      "duration_minutes": 96,
+      "synopsis": "La granja, la televisión y el cerco que se cierra. El clásico de George A. Romero que reinventó el cine de zombies y pertenece al dominio público.",
+      "status": "ficcion",
+      "classification": "18+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "cinemateca",
+        "name": "Cinemateca del terror"
+      },
+      "tags": [
+        {
+          "slug": "clasico",
+          "name": "Clásico"
+        },
+        {
+          "slug": "zombies",
+          "name": "Zombies"
+        },
+        {
+          "slug": "romero",
+          "name": "Romero"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "slug": "carnaval-de-almas-1962",
+      "title": "Carnaval de almas",
+      "subtitle": "Herk Harvey · 1962 · dominio público",
+      "kind": "pelicula",
+      "year": 1962,
+      "country": "EE. UU.",
+      "duration_minutes": 78,
+      "synopsis": "Una organista sobrevive a un accidente y empieza a ver figuras pálidas entre la niebla del lago. Un relato de fantasmas tan silencioso como hipnótico.",
+      "status": "ficcion",
+      "classification": "16+",
+      "content_url": null,
+      "featured": true,
+      "category": {
+        "slug": "cinemateca",
+        "name": "Cinemateca del terror"
+      },
+      "tags": [
+        {
+          "slug": "clasico",
+          "name": "Clásico"
+        },
+        {
+          "slug": "niebla",
+          "name": "Niebla"
+        },
+        {
+          "slug": "organo",
+          "name": "Órgano"
+        },
+        {
+          "slug": "soledad",
+          "name": "Soledad"
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "slug": "mansion-de-los-horrores-1959",
+      "title": "La mansión de los horrores",
+      "subtitle": "William Castle · 1959 · dominio público",
+      "kind": "pelicula",
+      "year": 1959,
+      "country": "EE. UU.",
+      "duration_minutes": 75,
+      "synopsis": "Siete desconocidos, una casa con los candados por fuera y una noche que se alarga. Vincent Price preside la mesa.",
+      "status": "ficcion",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "cinemateca",
+        "name": "Cinemateca del terror"
+      },
+      "tags": [
+        {
+          "slug": "clasico",
+          "name": "Clásico"
+        },
+        {
+          "slug": "mansion",
+          "name": "Mansión"
+        },
+        {
+          "slug": "price",
+          "name": "Price"
+        }
+      ]
+    },
+    {
+      "id": 10,
+      "slug": "ultimo-hombre-sobre-la-tierra-1964",
+      "title": "El último hombre sobre la tierra",
+      "subtitle": "Ubaldo Ragona · 1964 · dominio público",
+      "kind": "pelicula",
+      "year": 1964,
+      "country": "Italia / EE. UU.",
+      "duration_minutes": 86,
+      "synopsis": "Vincent Price camina por una ciudad vacía mientras las noches traen visitantes pálidos. La primera gran adaptación de Soy leyenda.",
+      "status": "ficcion",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "cinemateca",
+        "name": "Cinemateca del terror"
+      },
+      "tags": [
+        {
+          "slug": "clasico",
+          "name": "Clásico"
+        },
+        {
+          "slug": "postapocalipsis",
+          "name": "Post-apocalipsis"
+        },
+        {
+          "slug": "soledad",
+          "name": "Soledad"
+        },
+        {
+          "slug": "price",
+          "name": "Price"
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "slug": "video-nocturno-01-el-ascensor",
+      "title": "Nocturno nº 01 · El ascensor",
+      "subtitle": "Cortometraje del archivo · 6 minutos",
+      "kind": "video",
+      "year": 2023,
+      "country": "España",
+      "duration_minutes": 6,
+      "synopsis": "Trece pisos, una puerta que se abre sola y una cámara que nunca debería haber encendido. Primera pieza de la serie Nocturnos.",
+      "status": "ficcion",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "videos",
+        "name": "Vídeos inquietantes"
+      },
+      "tags": [
+        {
+          "slug": "cortometraje",
+          "name": "Cortometraje"
+        },
+        {
+          "slug": "ascensor",
+          "name": "Ascensor"
+        },
+        {
+          "slug": "sombras",
+          "name": "Sombras"
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "slug": "video-cinta-14-octubre",
+      "title": "Cinta recuperada · 14 de octubre",
+      "subtitle": "Found footage · 11 minutos",
+      "kind": "video",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 11,
+      "synopsis": "Una excursión, un camino que no existe y una cámara que sigue grabando cuando ya nadie la sujeta. Material etiquetado como «no procesar».",
+      "status": "ficcion",
+      "classification": "18+",
+      "content_url": null,
+      "featured": true,
+      "category": {
+        "slug": "videos",
+        "name": "Vídeos inquietantes"
+      },
+      "tags": [
+        {
+          "slug": "found-footage",
+          "name": "Found footage"
+        },
+        {
+          "slug": "bosque",
+          "name": "Bosque"
+        },
+        {
+          "slug": "cinta",
+          "name": "Cinta"
+        },
+        {
+          "slug": "grabaciones",
+          "name": "Grabaciones"
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "slug": "video-micro-relato-la-habitacion-3",
+      "title": "Micro-relato · La habitación 3",
+      "subtitle": "Pieza mínima · 4 minutos",
+      "kind": "video",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 4,
+      "synopsis": "Cuatro minutos de silencio y una puerta entreabierta. Nada más hace falta.",
+      "status": "ficcion",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "videos",
+        "name": "Vídeos inquietantes"
+      },
+      "tags": [
+        {
+          "slug": "micro-relato",
+          "name": "Micro-relato"
+        },
+        {
+          "slug": "habitacion",
+          "name": "Habitación"
+        },
+        {
+          "slug": "cortometraje",
+          "name": "Cortometraje"
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "slug": "dossier-rituales-de-proteccion-popular",
+      "title": "Dossier · Rituales de protección popular",
+      "subtitle": "PDF · 34 páginas",
+      "kind": "documento",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 34,
+      "synopsis": "Recopilación de costumbres de protección documentadas en la península ibérica entre los siglos XVII y XX: sal, hierro, ceniza y umbrales. Con aparato de notas y bibliografía.",
+      "status": "documentado",
+      "classification": "Todo público",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "biblioteca",
+        "name": "Biblioteca oscura"
+      },
+      "tags": [
+        {
+          "slug": "etnografia",
+          "name": "Etnografía"
+        },
+        {
+          "slug": "rituales",
+          "name": "Rituales"
+        },
+        {
+          "slug": "tradicion",
+          "name": "Tradición"
+        },
+        {
+          "slug": "pdf",
+          "name": "PDF"
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "slug": "transcripcion-cinta-14-octubre",
+      "title": "Transcripción de la cinta del 14 de octubre",
+      "subtitle": "PDF · 18 páginas",
+      "kind": "documento",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 18,
+      "synopsis": "Transcripción literal, con marcas de tiempo y notas del archivero, de la grabación recuperada en el camino del Robledal. Incluye un anexo de ruidos no identificados.",
+      "status": "testimonio",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "biblioteca",
+        "name": "Biblioteca oscura"
+      },
+      "tags": [
+        {
+          "slug": "transcripcion",
+          "name": "Transcripción"
+        },
+        {
+          "slug": "cinta",
+          "name": "Cinta"
+        },
+        {
+          "slug": "grabaciones",
+          "name": "Grabaciones"
+        },
+        {
+          "slug": "pdf",
+          "name": "PDF"
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "slug": "catalogo-expedientes-2019-2024",
+      "title": "Catálogo cronológico de expedientes 2019–2024",
+      "subtitle": "PDF · 96 páginas",
+      "kind": "documento",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 96,
+      "synopsis": "Índice comentado de los expedientes del archivo: casos, fechas, lugares, estado de la investigación y fuentes consultadas. La puerta de entrada a la documentación.",
+      "status": "documentado",
+      "classification": "Todo público",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "biblioteca",
+        "name": "Biblioteca oscura"
+      },
+      "tags": [
+        {
+          "slug": "catalogo",
+          "name": "Catálogo"
+        },
+        {
+          "slug": "pdf",
+          "name": "PDF"
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "slug": "mitologia-la-luz-de-los-muertos",
+      "title": "La luz de los muertos",
+      "subtitle": "Leyenda de la montaña · lectura 12 minutos",
+      "kind": "leyenda",
+      "year": 2023,
+      "country": "España",
+      "duration_minutes": 12,
+      "synopsis": "En los pueblos de montaña se encendía un farol en el alféizar para que las ánimas hallaran el camino de vuelta. Quien apagaba la llama recibía una visita.",
+      "status": "leyenda",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "mitologia",
+        "name": "Mitología y leyendas"
+      },
+      "tags": [
+        {
+          "slug": "tradicion",
+          "name": "Tradición"
+        },
+        {
+          "slug": "animas",
+          "name": "Ánimas"
+        },
+        {
+          "slug": "norte",
+          "name": "Norte"
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "slug": "mitologia-el-lector-de-sombras",
+      "title": "El lector de sombras",
+      "subtitle": "Leyenda de oficios perdidos · lectura 9 minutos",
+      "kind": "leyenda",
+      "year": 2022,
+      "country": "España",
+      "duration_minutes": 9,
+      "synopsis": "Cuentan que un hombre aprendió a leer las sombras antes que las letras, y que nunca volvió a necesitar la luz. Del oficio solo queda el nombre.",
+      "status": "leyenda",
+      "classification": "16+",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "mitologia",
+        "name": "Mitología y leyendas"
+      },
+      "tags": [
+        {
+          "slug": "sombras",
+          "name": "Sombras"
+        },
+        {
+          "slug": "oficios-perdidos",
+          "name": "Oficios perdidos"
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "slug": "camara-archivo-ambient",
+      "title": "Ambiente de archivo",
+      "subtitle": "Dron original · 12 minutos en bucle",
+      "kind": "musica",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 12,
+      "synopsis": "Dron de baja frecuencia pensado para acompañar la lectura de expedientes. Disponible también como síntesis en vivo en la cámara sonora del portal.",
+      "status": "original",
+      "classification": "Todo público",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "camara-sonora",
+        "name": "Cámara sonora"
+      },
+      "tags": [
+        {
+          "slug": "drone",
+          "name": "Drone"
+        },
+        {
+          "slug": "ambiental",
+          "name": "Ambiental"
+        },
+        {
+          "slug": "original",
+          "name": "Original"
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "slug": "camara-ventisca",
+      "title": "Ventisca",
+      "subtitle": "Ruido filtrado · 8 minutos",
+      "kind": "musica",
+      "year": 2024,
+      "country": "España",
+      "duration_minutes": 8,
+      "synopsis": "Viento del norte visto desde una ventana: ruido filtrado, campanas lejanas y una respiración muy lenta.",
+      "status": "original",
+      "classification": "Todo público",
+      "content_url": null,
+      "featured": false,
+      "category": {
+        "slug": "camara-sonora",
+        "name": "Cámara sonora"
+      },
+      "tags": [
+        {
+          "slug": "viento",
+          "name": "Viento"
+        },
+        {
+          "slug": "ambiental",
+          "name": "Ambiental"
+        },
+        {
+          "slug": "original",
+          "name": "Original"
+        }
+      ]
+    }
+  ]
+}
