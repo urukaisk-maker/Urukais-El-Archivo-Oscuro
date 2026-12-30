@@ -164,6 +164,8 @@ es la variable `TRGM_UMBRAL` de la API (por defecto `0.3`).
   el bloqueo temporal por cuenta (`AUTH_MAX_FALLOS`, `AUTH_BLOQUEO_MIN`).
 
 Las cuatro se montan en `/docker-entrypoint-initdb.d/` y se ejecutan en el primer arranque de `dark-db`.
+`make migrar` recrea el contenedor `db` para montar las migraciones nuevas, las aplica y reinicia la API
+(que cachea si la tabla `login_lockouts` existe: sin reinicio, el bloqueo seguiría desactivado).
 **Importante**: `/docker-entrypoint-initdb.d` solo se ejecuta cuando el volumen `pgdata` se crea. En una
 instalación ya existente hay que aplicar a mano las migraciones idempotentes (003 y 004; se pueden
 repetir):
