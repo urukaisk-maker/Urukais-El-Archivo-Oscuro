@@ -29,6 +29,9 @@ leer_env() {
 DOCS_PUERTO="$(leer_env DOCS_PORT)"
 DOCS_PUERTO="${DOCS_PUERTO:-8000}"
 
+# Puerto del portal (Caddy). 80 en producción o con SITE_ADDRESS=:80.
+PORTAL_PUERTO="${PORTAL_PUERTO:-80}"
+
 echo "🦇 URUKAIS — El Archivo Oscuro · ¿lo servido es lo último?"
 echo "==========================================================="
 
@@ -51,9 +54,29 @@ else
   aviso "falta Docker: no puedo comparar el portal con el repositorio"
 fi
 
-# --- 2) Documentación (contenedor dark-docs, ./docs montado en solo lectura) --
+# --- 2) Imágenes del portal (héroes, secciones y carátulas) ------------------
 echo
-echo "[2/4] Documentación · http://localhost:${DOCS_PUERTO}"
+echo "[2/5] Imágenes · /img/"
+for ruta in /img/hero-archivo.jpg /img/secciones/expedientes.jpg /img/piezas/expediente-001-el-hotel-del-cerro.jpg; do
+  resp="$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "http://localhost:${PORTAL_PUERTO}${ruta}" 2>/dev/null || true)"
+  case "$resp" in
+    "200 image/jpeg") ok "imagen servida: ${ruta}" ;;
+    *) aviso "imagen no servida como JPEG (${resp:-sin respuesta}): ${ruta}" ;;
+  esac
+done
+MANIFIESTO="$(curl -s "http://localhost:${PORTAL_PUERTO}/img/piezas/manifiesto.json" 2>/dev/null || true)"
+if grep -q '"piezas"' <<<"$MANIFIESTO"; then
+  LISTADAS="$(grep -c '^    "' <<<"$MANIFIESTO" || true)"
+  ok "manifiesto de carátulas servido (${LISTADAS} piezas listadas)"
+else
+  aviso "manifiesto de carátulas no servido en /img/piezas/manifiesto.json"
+fi
+EN_REPO="$(ls frontend/public/img/piezas/*.jpg 2>/dev/null | wc -l | tr -d ' ')"
+ok "carátulas en el repositorio: ${EN_REPO} (20 esperadas)"
+
+# --- 3) Documentación (contenedor dark-docs, ./docs montado en solo lectura) --
+echo
+echo "[3/5] Documentación · http://localhost:${DOCS_PUERTO}"
 CODIGO_DOCS="$(curl -s -o /dev/null -w '%{http_code}' "http://localhost:${DOCS_PUERTO}/" 2>/dev/null || true)"
 if [[ "$CODIGO_DOCS" == "200" ]]; then
   ok "la documentación responde 200 en el puerto ${DOCS_PUERTO}"
@@ -95,7 +118,7 @@ fi
 
 # --- 3) API (127.0.0.1:3000 y a través de Caddy) -----------------------------
 echo
-echo "[3/4] API · 127.0.0.1:3000 y http://localhost (Caddy)"
+echo "[4/5] API · 127.0.0.1:3000 y http://localhost:${PORTAL_PUERTO} (Caddy)"
 SALUD="$(curl -fsS --max-time 5 http://127.0.0.1:3000/api/salud 2>/dev/null || true)"
 if [[ -n "$SALUD" ]]; then
   if grep -q '"estado":"ok"' <<<"$SALUD"; then
@@ -113,17 +136,17 @@ else
 fi
 
 for ruta in /api/salud /api/ /openapi/viewer.html; do
-  codigo="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://localhost${ruta}" 2>/dev/null || true)"
+  codigo="$(curl -s -o /dev/null -w '%{http_code}' --max-time 5 "http://localhost:${PORTAL_PUERTO}${ruta}" 2>/dev/null || true)"
   if [[ "$codigo" == "200" ]]; then
-    ok "Caddy: http://localhost${ruta} → 200"
+    ok "Caddy: http://localhost:${PORTAL_PUERTO}${ruta} → 200"
   else
-    aviso "Caddy: http://localhost${ruta} → HTTP ${codigo:-000}"
+    aviso "Caddy: http://localhost:${PORTAL_PUERTO}${ruta} → HTTP ${codigo:-000}"
   fi
 done
 
 # --- 4) Caché del navegador --------------------------------------------------
 echo
-echo "[4/4] Navegador"
+echo "[5/5] Navegador"
 echo "       Si el portal o la documentación se ven viejos tras 'make rebuild' o 'git pull':"
 echo "       recarga forzada (Ctrl+Shift+R). nginx marca /js/ y /css/ como 'expires -1',"
 echo "       así que un refresco normal puede reutilizar la copia en caché."
