@@ -206,9 +206,12 @@ make up-media          # levanta Jellyfin en 127.0.0.1:8096
 make up-docs           # MkDocs en http://localhost:8000 (o DOCS_PORT si el 8000 está ocupado)
 ```
 
-Para publicarla en `docs.urukais.com`, descomenta el bloque de documentación en `proxy/Caddyfile` y reinicia
-`proxy`. Alternativa sin servidor: el workflow de GitHub Actions (`.github/workflows/docs.yml`) construye el
-sitio y lo publica en GitHub Pages.
+La documentación **ya está publicada** en GitHub Pages con cada push a `master`:
+<https://urukais.com/Urukais-El-Archivo-Oscuro/> (el flujo `.github/workflows/docs.yml` construye el sitio con
+`mkdocs build --strict` y lo despliega).
+
+Para tenerla además en su propio subdominio `docs.urukais.com`, crea el registro DNS `CNAME docs → urukaisk-maker.github.io`
+(o el que uses) y descomenta el bloque de documentación en `proxy/Caddyfile`; después reinicia `proxy`.
 
 **Activar GitHub Pages (una sola vez)**: en el repositorio, *Settings → Pages → Build and deployment* →
 *Source* = **GitHub Actions**, y guardar. Después, *Actions → Documentación (MkDocs → GitHub Pages)* →
@@ -220,7 +223,7 @@ sitio y lo publica en GitHub Pages.
 ```
 
 y no llega a la publicación. Mientras tanto, la documentación se sirve en local con `make up-docs`
-(`http://localhost:${DOCS_PORT:-8000}/`) o con Caddy en `docs.urukais.com`.
+(`http://localhost:${DOCS_PORT:-8000}/`).
 
 ## 8. Pruebas locales sin dominio
 

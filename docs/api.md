@@ -9,8 +9,8 @@ desviaciones entre la documentación y el código.
 
 | Recurso | Ruta |
 |---|---|
-| Contrato (YAML) | [`docs/openapi/openapi.yaml`](openapi/openapi.yaml) · publicado en <https://docs.urukais.com/openapi/openapi.yaml> |
-| Visor interactivo | [`docs/openapi/viewer.html`](openapi/viewer.html) · <https://docs.urukais.com/openapi/viewer.html> |
+| Contrato (YAML) | [`docs/openapi/openapi.yaml`](openapi/openapi.yaml) · publicado en <https://urukais.com/Urukais-El-Archivo-Oscuro/openapi/openapi.yaml> |
+| Visor interactivo | [`docs/openapi/viewer.html`](openapi/viewer.html) · <https://urukais.com/Urukais-El-Archivo-Oscuro/openapi/viewer.html> |
 | Validador | [`scripts/validar-openapi.py`](https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro/blob/master/scripts/validar-openapi.py) |
 
 ## 1. Ficha del contrato

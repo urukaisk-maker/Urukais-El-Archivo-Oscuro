@@ -106,7 +106,7 @@ aparecerá disponible igualmente cuando actives el perfil `media` en el servidor
 
 ## 9. Documentación
 
-- <https://docs.urukais.com> reúne el expediente técnico (arquitectura, Docker, base de datos, API,
+- <https://urukais.com/Urukais-El-Archivo-Oscuro/> reúne el expediente técnico (arquitectura, Docker, base de datos, API,
   seguridad, despliegue, mantenimiento y este manual).
 - El repositorio público está en <https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro>.
 

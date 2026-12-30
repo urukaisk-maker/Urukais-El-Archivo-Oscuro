@@ -1,7 +1,7 @@
 # 🦇 URUKAIS — El Archivo Oscuro
 
 **Archivo audiovisual de terror, misterio y horror documental** · `terror.urukais.com`
-Un proyecto de [Urukais](https://urukais.com) · Documentación: [docs.urukais.com](https://docs.urukais.com)
+Un proyecto de [Urukais](https://urukais.com) · Documentación: [urukais.com/Urukais-El-Archivo-Oscuro](https://urukais.com/Urukais-El-Archivo-Oscuro/)
 
 ![Portada del archivo](frontend/public/img/hero-archivo.jpg)
 
