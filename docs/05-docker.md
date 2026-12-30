@@ -38,7 +38,8 @@ Todo el sistema se define en un único `docker-compose.yml` (raíz del repositor
 
 `make doctor` comprueba también ese puerto (lee `DOCS_PORT` de `.env`, 8000 por defecto) y distingue
 si lo ocupa `dark-docs`, otro contenedor (te dice cuál) o un proceso del host, en cuyo caso sugiere
-un puerto alternativo. `make up-docs` espera a que MkDocs termine de construir antes de comprobar la
+un puerto alternativo. Para `80` y `443` hace lo mismo: si los publica `dark-proxy` los da por buenos
+(el proxy ya está sirviendo) y si es otro contenedor o proceso del host te dice cuál. `make up-docs` espera a que MkDocs termine de construir antes de comprobar la
 respuesta, y `make salud` reintenta durante 30 s mientras arranca la API.
 
 ## 3. Volúmenes

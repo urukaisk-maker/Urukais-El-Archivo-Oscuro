@@ -117,7 +117,14 @@ echo "[5/5] Puertos públicos y de la documentación"
 if command -v ss >/dev/null 2>&1; then
   for PUERTO in 80 443; do
     if ss -ltn 2>/dev/null | awk 'NR > 1 {print $4}' | grep -qE "[:.]${PUERTO}$"; then
-      aviso "El puerto ${PUERTO} está ocupado (¿otro servidor web?). Docker lo necesita para el proxy."
+      DUENO_PROXY="$(docker ps --filter "publish=${PUERTO}" --format '{{.Names}}' 2>/dev/null | head -1 || true)"
+      if [[ "$DUENO_PROXY" == "dark-proxy" ]]; then
+        ok "Puerto ${PUERTO} ocupado por dark-proxy (Caddy): correcto, el proxy ya está sirviendo"
+      elif [[ -n "$DUENO_PROXY" ]]; then
+        aviso "El puerto ${PUERTO} lo publica el contenedor '${DUENO_PROXY}'. El proxy necesita el ${PUERTO}: detén ese contenedor o cambia SITE_ADDRESS en .env."
+      else
+        aviso "El puerto ${PUERTO} está ocupado por otro proceso del host (¿otro servidor web?).  ·  sudo ss -ltnp | grep :${PUERTO}  ·  o cambia SITE_ADDRESS en .env."
+      fi
     else
       ok "Puerto ${PUERTO} libre"
     fi
