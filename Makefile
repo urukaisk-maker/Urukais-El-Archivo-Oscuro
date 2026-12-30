@@ -28,6 +28,9 @@ help:
 up:
 	$(COMPOSE) up -d --build
 
+doctor:
+	@bash scripts/doctor.sh
+
 up-media:
 	$(COMPOSE) $(PERFIL_MEDIA) up -d
 
