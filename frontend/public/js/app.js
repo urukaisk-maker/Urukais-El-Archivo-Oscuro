@@ -917,6 +917,28 @@ function conectarAudio() {
 }
 
 /* ------------------------------------------------------------------ */
+/* Estado del archivo en el pie                                        */
+/* ------------------------------------------------------------------ */
+
+/** Consulta /api/salud y pinta la insignia del pie: en línea o sin conexión. */
+async function actualizarEstadoArchivo() {
+  const el = $('#estado-archivo');
+  if (!el) return;
+  try {
+    const respuesta = await fetch('/api/salud');
+    const datos = await respuesta.json().catch(() => null);
+    const enLinea = respuesta.ok && datos?.estado === 'ok';
+    el.dataset.estado = enLinea ? 'en-linea' : 'sin-conexion';
+    el.textContent = enLinea
+      ? 'Archivo en línea · API y base de datos conectadas'
+      : 'Archivo degradado · sin conexión con la base de datos';
+  } catch {
+    el.dataset.estado = 'sin-conexion';
+    el.textContent = 'Sin conexión con el archivo';
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* Arranque                                                            */
 /* ------------------------------------------------------------------ */
 
@@ -932,6 +954,8 @@ async function iniciar() {
   conectarAudio();
 
   if (estado.token) restaurarSesion();
+
+  actualizarEstadoArchivo();
 
   // Si la URL trae un ancla, el navegador se encarga del desplazamiento
   if (estado.fuente === 'respaldo') {
