@@ -14,6 +14,7 @@ import routerCatalogo from './routes/catalogo.js';
 import routerAuth from './routes/auth.js';
 import routerUsuario from './routes/usuario.js';
 import routerEstadisticas from './routes/estadisticas.js';
+import { limitadorTasa } from './rate-limit.js';
 
 const app = express();
 const PUERTO = Number(process.env.PORT || 3000);
@@ -50,6 +51,13 @@ app.use((req, res, next) => {
   });
   next();
 });
+
+/* ------------------------------------------------------------------ */
+/* Límite de tasa por IP (ventana deslizante de 60 s)                  */
+/* Se aplica antes de las rutas y de la autenticación. Las peticiones  */
+/* internas de la pila (sin X-Forwarded-For) no se limitan.            */
+/* ------------------------------------------------------------------ */
+app.use('/api', limitadorTasa);
 
 /* ------------------------------------------------------------------ */
 /* Rutas                                                               */

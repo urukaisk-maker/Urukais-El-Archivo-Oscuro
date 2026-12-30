@@ -99,6 +99,10 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-}
       # Umbral mínimo de similitud de trigramas (0..1) para la búsqueda con erratas
       TRGM_UMBRAL: ${TRGM_UMBRAL:-0.3}
+      # Límite de tasa por IP (peticiones por minuto): lectura, auth y escritura
+      RATE_LIMIT_LECTURA: ${RATE_LIMIT_LECTURA:-60}
+      RATE_LIMIT_AUTH: ${RATE_LIMIT_AUTH:-10}
+      RATE_LIMIT_ESCRITURA: ${RATE_LIMIT_ESCRITURA:-30}
     ports:
       # Solo localhost: para depuración. El acceso público va por Caddy.
       - "127.0.0.1:3000:3000"

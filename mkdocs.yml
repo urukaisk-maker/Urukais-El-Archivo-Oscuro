@@ -48,6 +48,7 @@ nav:
   - 05 · Docker: 05-docker.md
   - 06 · Base de datos: 06-base-de-datos.md
   - 07 · API: 07-api.md
+  - API · Contrato OpenAPI: api.md
   - 08 · Multimedia: 08-multimedia.md
   - 09 · Seguridad: 09-seguridad.md
   - 10 · Despliegue: 10-despliegue.md

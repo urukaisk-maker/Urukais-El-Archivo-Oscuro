@@ -10,6 +10,9 @@
 - **Paginación**: `limite` (1–200, por defecto 60) y `offset` (por defecto 0). La respuesta incluye `total`.
 - **Autenticación**: cabecera `Authorization: Bearer <token>` en las rutas protegidas.
 - **CORS**: orígenes configurables con `CORS_ORIGIN`; vacío = cualquiera (no se usan cookies).
+- **Contrato**: la API tiene un contrato **OpenAPI 3.1** en `docs/openapi/openapi.yaml`, con visor
+  interactivo y tabla de endpoints en `api.md` (página «API · Contrato OpenAPI»). Este documento es la
+  guía de uso; el contrato es la referencia formal de tipos, códigos y ejemplos.
 
 ## 2. Endpoints
 
@@ -196,12 +199,15 @@ curl -s 'https://terror.urukais.com/api/estadisticas'
 | HTTP | `error` | Cuándo |
 |---|---|---|
 | 400 | `datos_invalidos` | Validación fallida o parámetros incorrectos |
+| 400 | `peticion_invalida` | Cuerpo JSON mal formado o mayor de 100 KB |
+| 400 | `id_invalido` | `{itemId}` no es un entero |
 | 401 | `credenciales_invalidas` | Login fallido (mensaje genérico) |
 | 401 | `sesion_requerida` | Falta o expira el token |
 | 403 | `sin_permiso` | Rol insuficiente (reservado a futuras rutas de administración) |
 | 404 | `no_encontrado` | Pieza o ruta inexistente |
 | 404 | `ruta_no_encontrada` | Ruta `/api/*` desconocida |
 | 409 | `ya_existe` | Usuario o correo duplicados |
+| 429 | `demasiadas_peticiones` | Límite de tasa por IP superado (ver §8) |
 | 500 | `error_interno` | Error no controlado (se registra en consola) |
 | 503 | — | `/api/salud` con la base de datos caída |
 
@@ -212,11 +218,53 @@ curl -s 'https://terror.urukais.com/api/estadisticas'
 - Tokens **JWT HS256** firmados con `JWT_SECRET` (caducidad `JWT_EXPIRES`).
 - Roles: `lector` < `archivista` < `admin`; los permisos finos se aplican con `exigirRol` (reservado).
 - La API solo escucha en la red interna y en `127.0.0.1:3000`; el acceso público es por Caddy.
-- Límite de tasa por IP: **pendiente** para la v1.1 (ver 09-seguridad).
+- Límite de tasa por IP implementado en `backend/src/rate-limit.js` y aplicado en `server.js` **antes de
+  la autenticación**: lectura 60/min, autenticación 10/min, escritura 30/min (ventana deslizante de 60 s;
+  `429` + `Retry-After`). Las peticiones sin `X-Forwarded-For` (internas de Docker) no se limitan.
+  Límites y variables: 09-seguridad § 9 · prueba manual: § 8 de este documento.
 
 ## 7. Próximos pasos
 
-- Publicar un contrato OpenAPI 3.1 y una vista `/api/docs` (Swagger UI).
-- Añadir limitación de intentos de login (backoff + bloqueo temporal).
+- Bloqueo temporal por IP tras N intentos fallidos (backoff) además del límite de tasa (§ 8).
 - Rutas de administración para `archivista`/`admin` (alta y edición de piezas).
+- Mantener el contrato OpenAPI al día: procedimiento en `api.md` § 8 y
+  `python3 scripts/validar-openapi.py`.
+
+## 8. Prueba manual del límite de tasa (`429`)
+
+El límite por IP es **60/min** en lectura, **10/min** en autenticación y **30/min** en escritura.
+Para comprobarlo en el servidor (a través de Caddy, que es la única vía que aplica el límite):
+
+```bash
+# 12 intentos de login seguidos: los 10 primeros se atienden y del 11.º en adelante → 429
+for i in $(seq 1 12); do
+  curl -s -o /dev/null -w '%{http_code} ' -X POST https://terror.urukais.com/api/auth/login     -H 'Content-Type: application/json' -d '{"username":"admin","password":"incorrecta"}'
+done; echo
+# Esperado: 401 401 401 401 401 401 401 401 401 401 429 429
+# (los 401 son credenciales malas; el 429 aparece al superar el cubo auth de 10/min)
+```
+
+Ver las cabeceras del rechazo:
+
+```bash
+curl -s -i -X POST https://terror.urukais.com/api/auth/login   -H 'Content-Type: application/json' -d '{"username":"admin","password":"incorrecta"}'   | grep -i -E '^(HTTP|retry-after|ratelimit)'
+# HTTP/2 429 · retry-after: 60 · ratelimit-limit: 10 · ratelimit-remaining: 0 · ratelimit-reset: 60
+```
+
+Notas:
+
+- Con credenciales correctas ocurre igual: 10 `200` y luego `429`. El límite cuenta peticiones, no fallos.
+- La ventana es deslizante de 60 s: si dejas pasar un minuto sin peticiones, vuelve a estar a cero.
+- Sin `X-Forwarded-For` no hay límite. `curl` directo a `http://127.0.0.1:3000/api/auth/login` (salto
+  directo al contenedor) nunca devuelve `429`; es la vía de los healthchecks.
+- Para probar el cubo de escritura: `POST /api/favoritos/1` con token, 31 veces seguidas.
+- El rechazo se registra en la consola del contenedor:
+
+  ```bash
+  docker compose logs --tail=20 api | grep 'rate-limit'
+  # [rate-limit] 203.0.113.77 · cubo auth · 10/10 → 429 (reintento en 60 s)
+  ```
+
+- Para ajustar los límites: `RATE_LIMIT_LECTURA`, `RATE_LIMIT_AUTH`, `RATE_LIMIT_ESCRITURA` en `.env`
+  y `docker compose up -d` (ver 09-seguridad § 9).
 - Exponer `similitud` también en `/api/items` cuando hay `q` (hoy solo en la búsqueda con trigramas).

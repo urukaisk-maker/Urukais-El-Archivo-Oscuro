@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>URUKAIS — El Archivo Oscuro · Visor OpenAPI</title>
+  <meta name="description" content="Visor interactivo del contrato OpenAPI 3.1 de la API de URUKAIS — El Archivo Oscuro.">
+  <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" sizes="32x32" href="swagger-ui/favicon-32x32.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="swagger-ui/favicon-16x16.png">
+  <link rel="stylesheet" href="swagger-ui/swagger-ui.css">
+  <style>
+    /* Tema oscuro a juego con la documentación (el CSS de Swagger UI se carga antes). */
+    :root {
+      --fondo: #0c0c0f;
+      --panel: #15151b;
+      --panel-2: #1b1b23;
+      --borde: #2b2b35;
+      --texto: #e8e4dd;
+      --tenue: #a39d94;
+      --acento: #b3261e;
+    }
+    html, body { margin: 0; background: var(--fondo); }
+    body { color: var(--texto); font-family: Georgia, 'Times New Roman', serif; }
+    #cabecera {
+      padding: 14px 24px; border-bottom: 1px solid var(--borde);
+      background: var(--panel); display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: baseline;
+    }
+    #cabecera h1 { margin: 0; font-size: 1.05rem; letter-spacing: .08em; text-transform: uppercase; }
+    #cabecera p { margin: 0; color: var(--tenue); font-size: .82rem; }
+    #cabecera a { color: var(--texto); }
+    .swagger-ui, .swagger-ui .scheme-container { background: var(--panel); }
+    .swagger-ui .topbar { display: none; }
+    .swagger-ui .wrapper { padding: 0 24px 40px; }
+    .swagger-ui .info { border-bottom: 1px solid var(--borde); padding: 24px 0 12px; }
+    .swagger-ui .info .title { color: #f4f1ea; font-size: 1.5rem; }
+    .swagger-ui .info .title small { background: none; color: var(--texto); }
+    .swagger-ui .info p, .swagger-ui .info li, .swagger-ui .info table { color: var(--tenue); }
+    .swagger-ui .info .base-url { color: var(--texto); background: var(--panel-2); border-color: var(--borde); }
+    .swagger-ui .opblock-tag { color: var(--texto); border-bottom: 1px solid var(--borde); margin: 24px 0 0; }
+    .swagger-ui .opblock-tag small { color: var(--tenue); }
+    .swagger-ui .opblock { background: var(--panel-2); box-shadow: none; border: 1px solid var(--borde); }
+    .swagger-ui .opblock .opblock-summary { border-bottom-color: var(--borde); }
+    .swagger-ui .opblock .opblock-summary-description { color: #cfcabf; }
+    .swagger-ui .opblock .opblock-section-header { background: var(--panel); box-shadow: none; }
+    .swagger-ui .opblock .opblock-section-header label { color: var(--texto); }
+    .swagger-ui .opblock .opblock-description { color: #cfcabf; }
+    .swagger-ui .opblock-body { background: var(--panel-2); }
+    .swagger-ui .opblock .opblock-summary-path, .swagger-ui .opblock .opblock-summary-path__deprecated { color: #f4f1ea; }
+    .swagger-ui .opblock .opblock-summary-operation-id, .swagger-ui .opblock .opblock-summary-path span { color: var(--texto); }
+    .swagger-ui .parameter__name { color: var(--texto); }
+    .swagger-ui .parameter__name.required:after, .swagger-ui .parameter__name.required .parameter__in:after { color: var(--acento); }
+    .swagger-ui .parameter__in, .swagger-ui .parameter__type, .swagger-ui .parameter__deprecated { color: var(--tenue); }
+    .swagger-ui .parameters-col_description p, .swagger-ui .response-col_description p, .swagger-ui .response-col_description__inner p { color: var(--tenue); }
+    .swagger-ui .model-box, .swagger-ui .model { background: var(--panel); border-color: var(--borde); }
+    .swagger-ui .model-title { color: var(--texto); }
+    .swagger-ui .prop-type, .swagger-ui .prop-format { color: var(--tenue); }
+    .swagger-ui table thead tr th, .swagger-ui table tbody tr td { color: #cfcabf; border-color: var(--borde); }
+    .swagger-ui table thead tr td, .swagger-ui table thead tr th { color: #f4f1ea; border-bottom-color: var(--borde); }
+    .swagger-ui .response-col_links, .swagger-ui .response-col_status { color: #cfcabf; }
+    .swagger-ui .highlight code { background: #101015; color: #e8e4dd; }
+    .swagger-ui .highlight pre { background: #101015; }
+    .swagger-ui .microlight { background: #101015; color: #e8e4dd; }
+    .swagger-ui .btn { background: #23232c; color: var(--texto); border-color: #3a3a46; box-shadow: none; }
+    .swagger-ui .btn:hover { background: #2d2d38; border-color: #4a4a58; }
+    .swagger-ui .btn.authorize { color: var(--texto); border-color: var(--borde); background: var(--panel); }
+    .swagger-ui .btn.execute { background: #6f1d18; border-color: #a33; color: #fff; }
+    .swagger-ui .btn.cancel { background: #23232c; color: var(--texto); border-color: #3a3a46; }
+    .swagger-ui .select, .swagger-ui .tab, .swagger-ui .content-type { color: var(--texto); }
+    .swagger-ui select { background: var(--panel); color: var(--texto); border-color: var(--borde); }
+    .swagger-ui .info a, .swagger-ui a { color: #d98b84; }
+    .swagger-ui .scheme-container { box-shadow: none; }
+    .swagger-ui .loading-container { background: var(--panel); }
+  </style>
+</head>
+<body>
+  <div id="cabecera">
+    <h1>URUKAIS — El Archivo Oscuro · API</h1>
+    <p>Contrato OpenAPI 3.1 · <a href="../api/">volver a la documentación de la API</a> · <a href="openapi.yaml">descargar openapi.yaml</a></p>
+  </div>
+  <div id="swagger-ui"></div>
+  <script src="swagger-ui/swagger-ui-bundle.js"></script>
+  <script>
+    // Sin CDN: Swagger UI 5.36.0 va vendorizado en ./swagger-ui/.
+    // validatorUrl: null → no se llama a ningún validador externo.
+    window.addEventListener('load', function () {
+      window.ui = SwaggerUIBundle({
+        url: './openapi.yaml',
+        dom_id: '#swagger-ui',
+        deepLinking: true,
+        docExpansion: 'list',
+        filter: true,
+        showExtensions: true,
+        showCommonExtensions: true,
+        tryItOutEnabled: true,
+        displayRequestDuration: true,
+        persistAuthorization: false,
+        validatorUrl: null,
+        syntaxHighlight: { activated: true, theme: 'agate' },
+        supportedSubmitMethods: ['get', 'post', 'put', 'patch', 'delete'],
+        presets: [SwaggerUIBundle.presets.apis]
+      });
+    });
+  </script>
+</body>
+</html>

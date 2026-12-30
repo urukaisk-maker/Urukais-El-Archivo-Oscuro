@@ -58,3 +58,38 @@
 # handle /jf/* {
 # 	reverse_proxy jellyfin:8096
 # }
+
+# ----------------------------------------------------------------------------
+# Servicios opcionales de operación (perfiles solicitudes / estadisticas /
+# monitorizacion). Nada de esto está activo: los bloques van comentados y solo
+# se aplican si los descomentas y creas antes su registro DNS.
+# Para cada subdominio: 1) levanta el perfil indicado, 2) crea el DNS, 3) descomenta.
+# --------------------------------------------------------------------------
+
+# Solicitudes (Seerr) · solicitudes.urukais.com
+#   Perfil a levantar:  docker compose --profile solicitudes up -d   (o make up-solicitudes)
+#   DNS: registro A (o CNAME) de solicitudes.urukais.com → IP del servidor
+#   Seguridad: Seerr tiene su propio inicio de sesión; no lo publiques sin él.
+# solicitudes.urukais.com {
+# 	reverse_proxy seerr:5055
+# }
+
+# Estadísticas (Jellystat) · estadisticas.urukais.com
+#   Perfil a levantar:  docker compose --profile estadisticas up -d  (o make up-estadisticas)
+#   DNS: registro A (o CNAME) de estadisticas.urukais.com → IP del servidor
+#   Seguridad: Jellystat tiene su propio inicio de sesión; no lo publiques sin él.
+# estadisticas.urukais.com {
+# 	reverse_proxy jellystat:3000
+# }
+
+# Monitorización (Uptime Kuma) · estado.urukais.com
+#   Perfil a levantar:  docker compose --profile monitorizacion up -d  (o make up-monitorizacion)
+#   DNS: registro A (o CNAME) de estado.urukais.com → IP del servidor
+#   Seguridad: Uptime Kuma trae su propia contraseña de administrador. Si lo publicas,
+#   activa la autenticación de dos factores desde su panel
+#   (Settings → Security → Two Factor Authentication) y, si puedes, restringe el
+#   acceso por IP o publícalo solo tras una VPN. Si no lo necesitas fuera de tu red,
+#   lo más seguro es no publicarlo.
+# estado.urukais.com {
+# 	reverse_proxy uptime-kuma:3001
+# }

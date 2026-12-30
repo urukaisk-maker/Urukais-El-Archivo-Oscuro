@@ -1,0 +1,948 @@
+openapi: 3.1.0
+
+info:
+  title: URUKAIS — El Archivo Oscuro · API
+  version: 1.0.0
+  summary: API REST del archivo audiovisual de terror (terror.urukais.com)
+  description: |
+    Contrato de la API del archivo. Todos los endpoints viven bajo `/api` y devuelven JSON UTF-8.
+
+    **URLs base**
+
+    - Producción: `https://terror.urukais.com/api`
+    - Local (sin dominio, `SITE_ADDRESS=:80`): `http://localhost/api`
+    - Directa al contenedor (solo red interna o `127.0.0.1`): `http://localhost:3000/api`
+
+    **Límite de tasa** (por IP del cliente, ventana deslizante de 60 s, aplicado antes de la autenticación)
+
+    | Cubo | Rutas | Límite por defecto | Variable de entorno |
+    |---|---|---|---|
+    | Lectura | GET del catálogo, categorías, etiquetas, estadísticas, `/auth/me`, `/salud` | 60/min | `RATE_LIMIT_LECTURA` |
+    | Autenticación | `POST /auth/login`, `POST /auth/registro` | 10/min | `RATE_LIMIT_AUTH` |
+    | Escritura | `POST`/`DELETE` de favoritos e historial | 30/min | `RATE_LIMIT_ESCRITURA` |
+
+    Al superar el límite la API responde **429** con `Retry-After` (segundos) y las cabeceras
+    `RateLimit-Limit`, `RateLimit-Remaining` y `RateLimit-Reset`. Las peticiones que llegan sin
+    `X-Forwarded-For` (contenedores de la pila: healthchecks, portal, herramientas internas) no se
+    limitan. Solo se limita lo que entra a través del proxy Caddy, que añade la IP real del cliente.
+
+    **Errores**: siempre JSON con `{ "error": "<código>", "mensaje": "<texto en español>" }`.
+    Códigos: `400 datos_invalidos` · `401 credenciales_invalidas | sesion_requerida` ·
+    `403 sin_permiso` · `404 no_encontrado | ruta_no_encontrada` · `409 ya_existe` ·
+    `429 demasiadas_peticiones` · `500 error_interno` · `503` (solo `/salud` con la base de datos caída).
+
+    **Búsqueda con erratas**: `GET /items?q=` y `GET /busqueda?q=` combinan texto completo (`tsvector`
+    en español), coincidencia parcial `ILIKE` y **similitud de trigramas** (`pg_trgm`) para tolerar
+    erratas. El umbral mínimo es `TRGM_UMBRAL` (por defecto `0.3`, rango 0–1). El orden es: título
+    exacto → texto completo → trigramas. Cuando la migración de trigramas está aplicada, cada
+    resultado incluye el campo `similitud` (0–1).
+
+    **Autenticación**: JWT HS256 en la cabecera `Authorization: Bearer <token>`; caducidad `JWT_EXPIRES`
+    (por defecto 7 días). Roles: `lector` < `archivista` < `admin`.
+
+  contact:
+    name: Urukais
+    url: https://terror.urukais.com
+  license:
+    name: MIT
+    url: https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro/blob/master/LICENSE
+
+servers:
+  - url: https://terror.urukais.com/api
+    description: Producción (HTTPS, a través de Caddy)
+  - url: http://localhost/api
+    description: Local sin dominio (`SITE_ADDRESS=:80`, a través de Caddy)
+  - url: http://localhost:3000/api
+    description: Directo al contenedor `dark-api` (solo 127.0.0.1 / red interna de Docker; sin límite de tasa)
+
+tags:
+  - name: Salud
+    description: Comprobación de estado de la API y de la base de datos
+  - name: Catálogo
+    description: Categorías, piezas, búsqueda, etiquetas y estadísticas públicas
+  - name: Autenticación
+    description: Registro, inicio de sesión y sesión actual
+  - name: Área personal
+    description: Favoritos e historial de consulta (requieren sesión)
+
+paths:
+  /:
+    get:
+      tags: [Salud]
+      summary: Índice de endpoints
+      description: Devuelve el nombre de la API, la versión y la lista de endpoints disponibles.
+      operationId: indice
+      responses:
+        '200':
+          description: Índice de la API
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nombre: { type: string, example: 'URUKAIS — El Archivo Oscuro · API' }
+                  version: { type: string, example: '1.0.0' }
+                  documentacion: { type: string, example: '/api' }
+                  endpoints:
+                    type: array
+                    items: { type: string }
+              example:
+                nombre: 'URUKAIS — El Archivo Oscuro · API'
+                version: '1.0.0'
+                documentacion: '/api'
+                endpoints:
+                  - 'GET  /api/salud'
+                  - 'GET  /api/categorias'
+                  - 'GET  /api/items?categoria=&kind=&status=&anio=&pais=&tag=&q=&destacadas=true&limite=&offset='
+                  - 'GET  /api/items/:slug'
+                  - 'GET  /api/busqueda?q='
+                  - 'GET  /api/etiquetas'
+                  - 'GET  /api/estadisticas'
+                  - 'POST /api/auth/registro'
+                  - 'POST /api/auth/login'
+                  - 'GET  /api/auth/me'
+                  - 'GET  /api/favoritos'
+                  - 'POST /api/favoritos/:itemId'
+                  - 'DELETE /api/favoritos/:itemId'
+                  - 'GET  /api/historial'
+                  - 'POST /api/historial/:itemId'
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /salud:
+    get:
+      tags: [Salud]
+      summary: Healthcheck
+      description: |
+        Comprueba que la API responde y que la base de datos está conectada.
+        `200` con `estado: "ok"` si todo va bien; `503` con `estado: "degradado"` si PostgreSQL no responde.
+        Es el endpoint que usan el healthcheck de Docker y Uptime Kuma.
+      operationId: salud
+      responses:
+        '200':
+          description: API y base de datos operativas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SaludOk' }
+              example:
+                estado: ok
+                servicio: archivo-oscuro-api
+                version: '1.0.0'
+                base_de_datos: conectada
+                hora: '2026-12-30T10:15:30.000Z'
+        '503':
+          description: Base de datos sin conexión (modo degradado)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SaludDegradado' }
+              example:
+                estado: degradado
+                servicio: archivo-oscuro-api
+                base_de_datos: sin conexión
+                hora: '2026-12-30T10:15:30.000Z'
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /categorias:
+    get:
+      tags: [Catálogo]
+      summary: Secciones del archivo con número de piezas
+      operationId: categorias
+      responses:
+        '200':
+          description: Lista de categorías
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 6 }
+                  categorias:
+                    type: array
+                    items: { $ref: '#/components/schemas/Categoria' }
+              example:
+                total: 6
+                categorias:
+                  - { id: 1, slug: expedientes, name: 'Expedientes', description: 'Casos documentados', icon: 'folder', piezas: 4 }
+                  - { id: 2, slug: cinemateca, name: 'Cinemateca del terror', description: 'Cine clásico de dominio público', icon: 'film', piezas: 6 }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /items:
+    get:
+      tags: [Catálogo]
+      summary: Catálogo filtrable de piezas
+      description: |
+        Listado paginado de piezas con filtros combinables. Con `q` aplica la búsqueda combinada
+        (texto completo + `ILIKE` + trigramas) y ordena por relevancia.
+      operationId: listarPiezas
+      parameters:
+        - { $ref: '#/components/parameters/Categoria' }
+        - { $ref: '#/components/parameters/Kind' }
+        - { $ref: '#/components/parameters/Status' }
+        - { $ref: '#/components/parameters/Anio' }
+        - { $ref: '#/components/parameters/Pais' }
+        - { $ref: '#/components/parameters/Tag' }
+        - { $ref: '#/components/parameters/Q' }
+        - { $ref: '#/components/parameters/Destacadas' }
+        - { $ref: '#/components/parameters/Limite' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200':
+          description: Página de piezas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 6 }
+                  limite: { type: integer, example: 5 }
+                  offset: { type: integer, example: 0 }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/Pieza' }
+              example:
+                total: 6
+                limite: 5
+                offset: 0
+                items:
+                  - id: 5
+                    slug: nosferatu-1922
+                    title: 'Nosferatu, eine Symphonie des Grauens'
+                    subtitle: 'F. W. Murnau · 1922 · dominio público'
+                    kind: pelicula
+                    year: 1922
+                    country: Alemania
+                    duration_minutes: 94
+                    synopsis: 'La sombra que entra por la ventana…'
+                    status: ficcion
+                    classification: 13+
+                    content_url: null
+                    featured: true
+                    category: { slug: cinemateca, name: 'Cinemateca del terror' }
+                    tags: [{ slug: clasico, name: 'Clásico' }]
+                    created_at: '2026-12-30T00:00:00.000Z'
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /items/{slug}:
+    get:
+      tags: [Catálogo]
+      summary: Ficha completa de una pieza
+      operationId: fichaPieza
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          description: Slug estable de la pieza (p. ej. `nosferatu-1922`).
+          schema: { type: string }
+          example: nosferatu-1922
+      responses:
+        '200':
+          description: Ficha de la pieza con etiquetas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  item: { $ref: '#/components/schemas/Pieza' }
+              example:
+                item:
+                  id: 5
+                  slug: nosferatu-1922
+                  title: 'Nosferatu, eine Symphonie des Grauens'
+                  subtitle: 'F. W. Murnau · 1922 · dominio público'
+                  kind: pelicula
+                  year: 1922
+                  country: Alemania
+                  duration_minutes: 94
+                  synopsis: 'La sombra que entra por la ventana…'
+                  status: ficcion
+                  classification: 13+
+                  content_url: null
+                  featured: true
+                  category: { slug: cinemateca, name: 'Cinemateca del terror' }
+                  tags:
+                    - { slug: clasico, name: 'Clásico' }
+                    - { slug: vampiros, name: 'Vampiros' }
+                  created_at: '2026-12-30T00:00:00.000Z'
+        '404':
+          description: Pieza inexistente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: no_encontrado, mensaje: 'Pieza no encontrada en el archivo.' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /busqueda:
+    get:
+      tags: [Catálogo]
+      summary: Búsqueda en el catálogo (alias de /items con foco en `q`)
+      description: |
+        Mismo comportamiento que `GET /items` (mismos filtros y paginación), pensado para el buscador
+        del portal. Con trigramas aplicados, cada resultado incluye `similitud` (0–1).
+      operationId: buscar
+      parameters:
+        - { $ref: '#/components/parameters/Q' }
+        - { $ref: '#/components/parameters/Categoria' }
+        - { $ref: '#/components/parameters/Limite' }
+        - { $ref: '#/components/parameters/Offset' }
+      responses:
+        '200':
+          description: Resultados ordenados por relevancia (título exacto → texto completo → trigramas)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 1 }
+                  limite: { type: integer, example: 8 }
+                  offset: { type: integer, example: 0 }
+                  items:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Pieza'
+                        - type: object
+                          properties:
+                            similitud: { type: number, format: float, example: 0.42 }
+              example:
+                total: 1
+                limite: 8
+                offset: 0
+                items:
+                  - id: 5
+                    slug: nosferatu-1922
+                    title: 'Nosferatu, eine Symphonie des Grauens'
+                    subtitle: 'F. W. Murnau · 1922 · dominio público'
+                    kind: pelicula
+                    year: 1922
+                    country: Alemania
+                    duration_minutes: 94
+                    synopsis: 'La sombra que entra por la ventana…'
+                    status: ficcion
+                    classification: 13+
+                    content_url: null
+                    featured: true
+                    category: { slug: cinemateca, name: 'Cinemateca del terror' }
+                    tags: [{ slug: clasico, name: 'Clásico' }]
+                    created_at: '2026-12-30T00:00:00.000Z'
+                    similitud: 0.42
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /etiquetas:
+    get:
+      tags: [Catálogo]
+      summary: Etiquetas con recuento de piezas
+      operationId: etiquetas
+      responses:
+        '200':
+          description: Lista de etiquetas
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 46 }
+                  etiquetas:
+                    type: array
+                    items: { $ref: '#/components/schemas/Etiqueta' }
+              example:
+                total: 46
+                etiquetas:
+                  - { id: 1, slug: clasico, name: 'Clásico', piezas: 6 }
+                  - { id: 2, slug: vampiros, name: 'Vampiros', piezas: 3 }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /estadisticas:
+    get:
+      tags: [Catálogo]
+      summary: Totales y desgloses públicos
+      operationId: estadisticas
+      responses:
+        '200':
+          description: Estadísticas del archivo
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Estadisticas' }
+              example:
+                piezas: 20
+                categorias: 6
+                etiquetas: 46
+                usuarios: 1
+                por_categoria:
+                  - { slug: expedientes, name: 'Expedientes', piezas: 4 }
+                  - { slug: cinemateca, name: 'Cinemateca del terror', piezas: 6 }
+                por_estado:
+                  - { status: ficcion, piezas: 8 }
+                por_tipo:
+                  - { kind: pelicula, piezas: 6 }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /auth/registro:
+    post:
+      tags: [Autenticación]
+      summary: Crear una cuenta nueva
+      description: |
+        Crea una cuenta con rol `lector` y devuelve el token de sesión.
+        Validaciones: `username` de 3–24 caracteres (`[a-zA-Z0-9_]`), `email` con formato válido y
+        `password` de 8–100 caracteres.
+      operationId: registro
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, email, password]
+              properties:
+                username: { type: string, minLength: 3, maxLength: 24, pattern: '^[a-zA-Z0-9_]{3,24}$', example: lector }
+                email: { type: string, format: email, example: lector@ejemplo.com }
+                password: { type: string, minLength: 8, maxLength: 100, format: password, example: una-clave-larga }
+      responses:
+        '201':
+          description: Cuenta creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+              example:
+                token: 'eyJhbGciOiJIUzI1NiIs…'
+                usuario: { id: 2, username: lector, email: lector@ejemplo.com, role: lector }
+        '400':
+          description: Datos inválidos
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: datos_invalidos, mensaje: 'La contraseña debe tener entre 8 y 100 caracteres.' }
+        '409':
+          description: Nombre de usuario o correo ya registrados
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: ya_existe, mensaje: 'Ya existe una cuenta con ese nombre de usuario o ese correo.' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /auth/login:
+    post:
+      tags: [Autenticación]
+      summary: Iniciar sesión
+      description: |
+        Acepta `email` o `username` (el campo que se envíe) más `password`. Si las credenciales son
+        incorrectas devuelve `401` con mensaje genérico (no revela qué cuentas existen).
+        **Cubo de límite de tasa más estricto: 10 peticiones/minuto por IP** (`RATE_LIMIT_AUTH`).
+      operationId: login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [password]
+              properties:
+                email: { type: string, format: email, example: admin@terror.urukais.com }
+                username: { type: string, example: admin }
+                password: { type: string, format: password, example: 'Urukais#2026' }
+      responses:
+        '200':
+          description: Sesión iniciada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Sesion' }
+              example:
+                token: 'eyJhbGciOiJIUzI1NiIs…'
+                usuario: { id: 1, username: admin, email: admin@terror.urukais.com, role: archivista }
+        '400':
+          description: Faltan credenciales
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: datos_invalidos, mensaje: 'Indica usuario o correo y contraseña.' }
+        '401':
+          description: Credenciales incorrectas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: credenciales_invalidas, mensaje: 'Credenciales incorrectas.' }
+        '429':
+          description: Límite de intentos superado (10/min por IP)
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example:
+                error: demasiadas_peticiones
+                mensaje: 'Demasiadas peticiones: el límite es 10 por minuto en esta ruta. Reinténtalo en 43 s.'
+          headers:
+            Retry-After: { $ref: '#/components/headers/RetryAfter' }
+            RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+            RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+            RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+
+  /auth/me:
+    get:
+      tags: [Autenticación]
+      summary: Datos de la cuenta autenticada
+      security: [{ bearerAuth: [] }]
+      operationId: yo
+      responses:
+        '200':
+          description: Usuario autenticado
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  usuario: { $ref: '#/components/schemas/Usuario' }
+              example:
+                usuario: { id: 1, username: admin, email: admin@terror.urukais.com, role: archivista, created_at: '2026-12-30T00:00:00.000Z' }
+        '401':
+          description: Token ausente o caducado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: sesion_requerida, mensaje: 'Inicia sesión para continuar.' }
+        '404':
+          description: La cuenta del token ya no existe
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: no_encontrado, mensaje: 'Cuenta no encontrada.' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /favoritos:
+    get:
+      tags: [Área personal]
+      summary: Favoritos del usuario
+      security: [{ bearerAuth: [] }]
+      operationId: favoritos
+      responses:
+        '200':
+          description: Lista de favoritos (más recientes primero)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 1 }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/ItemFavorito' }
+              example:
+                total: 1
+                items:
+                  - id: 5
+                    slug: nosferatu-1922
+                    title: 'Nosferatu, eine Symphonie des Grauens'
+                    subtitle: 'F. W. Murnau · 1922 · dominio público'
+                    kind: pelicula
+                    year: 1922
+                    status: ficcion
+                    featured: true
+                    category: { slug: cinemateca, name: 'Cinemateca del terror' }
+                    guardado_en: '2026-12-30T09:00:00.000Z'
+        '401':
+          description: Sesión requerida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: sesion_requerida, mensaje: 'Inicia sesión para continuar.' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /favoritos/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        description: Id numérico de la pieza (no el slug).
+        schema: { type: integer, minimum: 1 }
+        example: 5
+    post:
+      tags: [Área personal]
+      summary: Añadir pieza a favoritos (idempotente)
+      security: [{ bearerAuth: [] }]
+      operationId: anadirFavorito
+      responses:
+        '201':
+          description: Añadido
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean }, item_id: { type: integer } } }
+              example: { ok: true, item_id: 5 }
+        '200':
+          description: La pieza ya estaba en favoritos
+          content:
+            application/json:
+              schema: { type: object, properties: { ok: { type: boolean }, mensaje: { type: string } } }
+              example: { ok: true, mensaje: 'La pieza ya estaba en favoritos.' }
+        '400':
+          description: id inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: id_invalido }
+        '401':
+          description: Sesión requerida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Pieza inexistente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: no_encontrado, mensaje: 'Pieza no encontrada.' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+    delete:
+      tags: [Área personal]
+      summary: Quitar pieza de favoritos
+      security: [{ bearerAuth: [] }]
+      operationId: quitarFavorito
+      responses:
+        '204':
+          description: Quitado (sin cuerpo)
+        '400':
+          description: id inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: id_invalido }
+        '401':
+          description: Sesión requerida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /historial:
+    get:
+      tags: [Área personal]
+      summary: Últimas 50 piezas consultadas con progreso
+      security: [{ bearerAuth: [] }]
+      operationId: historial
+      responses:
+        '200':
+          description: Historial del usuario (más reciente primero)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total: { type: integer, example: 1 }
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/HistorialItem' }
+              example:
+                total: 1
+                items:
+                  - { id: 5, slug: nosferatu-1922, title: 'Nosferatu, eine Symphonie des Grauens', kind: pelicula, year: 1922, progreso: 42, actualizado_en: '2026-12-30T10:00:00.000Z' }
+        '401':
+          description: Sesión requerida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+  /historial/{itemId}:
+    parameters:
+      - name: itemId
+        in: path
+        required: true
+        description: Id numérico de la pieza.
+        schema: { type: integer, minimum: 1 }
+        example: 5
+    post:
+      tags: [Área personal]
+      summary: Guardar progreso de visionado (0–100)
+      security: [{ bearerAuth: [] }]
+      operationId: guardarProgreso
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [progreso]
+              properties:
+                progreso: { type: integer, minimum: 0, maximum: 100, example: 42 }
+      responses:
+        '200':
+          description: Progreso guardado (upsert)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok: { type: boolean }
+                  item_id: { type: integer }
+                  progreso: { type: integer }
+                  actualizado_en: { type: string, format: date-time }
+              example: { ok: true, item_id: 5, progreso: 42, actualizado_en: '2026-12-30T10:00:00.000Z' }
+        '400':
+          description: id inválido
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: id_invalido }
+        '401':
+          description: Sesión requerida
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: Pieza inexistente
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { error: no_encontrado, mensaje: 'Pieza no encontrada.' }
+        '429': { $ref: '#/components/responses/DemasiadasPeticiones' }
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: 'Token JWT HS256 devuelto por `/auth/login` o `/auth/registro`. Se envía como `Authorization: Bearer <token>`.'
+
+  parameters:
+    Categoria:
+      name: categoria
+      in: query
+      description: Slug de la sección.
+      schema: { type: string, example: expedientes }
+    Kind:
+      name: kind
+      in: query
+      description: Tipo de pieza.
+      schema: { type: string, enum: [documental, pelicula, video, documento, leyenda, musica], example: pelicula }
+    Status:
+      name: status
+      in: query
+      description: Nivel de evidencia.
+      schema: { type: string, enum: [documentado, testimonio, leyenda, ficcion, original], example: ficcion }
+    Anio:
+      name: anio
+      in: query
+      description: Año exacto de la pieza.
+      schema: { type: integer, example: 1922 }
+    Pais:
+      name: pais
+      in: query
+      description: Búsqueda parcial de país, sin distinguir mayúsculas.
+      schema: { type: string, example: alemania }
+    Tag:
+      name: tag
+      in: query
+      description: Slug de etiqueta.
+      schema: { type: string, example: vampiros }
+    Q:
+      name: q
+      in: query
+      description: |
+        Término de búsqueda. Combina texto completo (español), `ILIKE` y similitud de trigramas
+        (umbral `TRGM_UMBRAL`, 0.3 por defecto). Tolera erratas.
+      schema: { type: string, example: Nosferta }
+    Destacadas:
+      name: destacadas
+      in: query
+      description: 'Valor true o 1 para limitar a las piezas destacadas en portada.'
+      schema: { type: string, enum: ['true', '1'], example: 'true' }
+    Limite:
+      name: limite
+      in: query
+      description: Tamaño de página (1–200).
+      schema: { type: integer, minimum: 1, maximum: 200, default: 60, example: 60 }
+    Offset:
+      name: offset
+      in: query
+      description: Desplazamiento para paginar.
+      schema: { type: integer, minimum: 0, default: 0, example: 0 }
+
+  headers:
+    RetryAfter:
+      description: Segundos que faltan para poder reintentar sin volver a recibir 429.
+      schema: { type: integer, example: 43 }
+    RateLimitLimit:
+      description: Límite de peticiones por minuto del cubo aplicado (lectura 60, auth 10, escritura 30).
+      schema: { type: integer, example: 60 }
+    RateLimitRemaining:
+      description: Peticiones restantes en la ventana actual.
+      schema: { type: integer, example: 0 }
+    RateLimitReset:
+      description: Segundos hasta que la ventana se reinicia.
+      schema: { type: integer, example: 43 }
+
+  responses:
+    DemasiadasPeticiones:
+      description: Límite de tasa superado (429 Too Many Requests)
+      headers:
+        Retry-After: { $ref: '#/components/headers/RetryAfter' }
+        RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }
+        RateLimit-Remaining: { $ref: '#/components/headers/RateLimitRemaining' }
+        RateLimit-Reset: { $ref: '#/components/headers/RateLimitReset' }
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+          example:
+            error: demasiadas_peticiones
+            mensaje: 'Demasiadas peticiones: el límite es 60 por minuto en esta ruta. Reinténtalo en 43 s.'
+
+  schemas:
+    Error:
+      type: object
+      required: [error, mensaje]
+      properties:
+        error:
+          type: string
+          description: Código de error estable.
+          enum: [datos_invalidos, credenciales_invalidas, sesion_requerida, sin_permiso, no_encontrado, ruta_no_encontrada, ya_existe, demasiadas_peticiones, error_interno, peticion_invalida, id_invalido]
+        mensaje:
+          type: string
+          description: Texto en español legible.
+      example: { error: no_encontrado, mensaje: 'Pieza no encontrada en el archivo.' }
+
+    SaludOk:
+      type: object
+      required: [estado, servicio, version, base_de_datos, hora]
+      properties:
+        estado: { type: string, const: ok }
+        servicio: { type: string, const: archivo-oscuro-api }
+        version: { type: string, example: '1.0.0' }
+        base_de_datos: { type: string, const: conectada }
+        hora: { type: string, format: date-time }
+
+    SaludDegradado:
+      type: object
+      required: [estado, servicio, base_de_datos, hora]
+      properties:
+        estado: { type: string, const: degradado }
+        servicio: { type: string, const: archivo-oscuro-api }
+        base_de_datos: { type: string, const: sin conexión }
+        hora: { type: string, format: date-time }
+
+    Categoria:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        slug: { type: string, example: expedientes }
+        name: { type: string, example: 'Expedientes' }
+        description: { type: string }
+        icon: { type: string }
+        piezas: { type: integer, example: 4 }
+
+    Etiqueta:
+      type: object
+      properties:
+        id: { type: integer, example: 1 }
+        slug: { type: string, example: clasico }
+        name: { type: string, example: 'Clásico' }
+        piezas: { type: integer, example: 6 }
+
+    Pieza:
+      type: object
+      properties:
+        id: { type: integer, example: 5 }
+        slug: { type: string, example: nosferatu-1922 }
+        title: { type: string }
+        subtitle: { type: [string, 'null'] }
+        kind: { type: string, enum: [documental, pelicula, video, documento, leyenda, musica] }
+        year: { type: [integer, 'null'] }
+        country: { type: [string, 'null'] }
+        duration_minutes: { type: [integer, 'null'] }
+        synopsis: { type: string }
+        status: { type: string, enum: [documentado, testimonio, leyenda, ficcion, original] }
+        classification: { type: [string, 'null'] }
+        content_url: { type: [string, 'null'], description: 'Ruta al material en Jellyfin o documento descargable.' }
+        featured: { type: boolean }
+        category:
+          type: object
+          properties:
+            slug: { type: string }
+            name: { type: string }
+        tags:
+          type: array
+          items:
+            type: object
+            properties:
+              slug: { type: string }
+              name: { type: string }
+        created_at: { type: string, format: date-time }
+        similitud:
+          type: [number, 'null']
+          description: 'Solo presente en búsquedas con trigramas aplicados (0–1).'
+
+    Usuario:
+      type: object
+      properties:
+        id: { type: integer }
+        username: { type: string }
+        email: { type: string, format: email }
+        role: { type: string, enum: [lector, archivista, admin] }
+        created_at: { type: string, format: date-time }
+
+    Sesion:
+      type: object
+      required: [token, usuario]
+      properties:
+        token: { type: string, description: 'JWT HS256; se envía como Authorization: Bearer <token>.' }
+        usuario:
+          type: object
+          properties:
+            id: { type: integer }
+            username: { type: string }
+            email: { type: string, format: email }
+            role: { type: string, enum: [lector, archivista, admin] }
+
+    ItemFavorito:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        subtitle: { type: [string, 'null'] }
+        kind: { type: string }
+        year: { type: [integer, 'null'] }
+        status: { type: string }
+        featured: { type: boolean }
+        category:
+          type: object
+          properties:
+            slug: { type: string }
+            name: { type: string }
+        guardado_en: { type: string, format: date-time }
+
+    HistorialItem:
+      type: object
+      properties:
+        id: { type: integer }
+        slug: { type: string }
+        title: { type: string }
+        kind: { type: string }
+        year: { type: [integer, 'null'] }
+        progreso: { type: integer, minimum: 0, maximum: 100 }
+        actualizado_en: { type: string, format: date-time }
+
+    Estadisticas:
+      type: object
+      properties:
+        piezas: { type: integer }
+        categorias: { type: integer }
+        etiquetas: { type: integer }
+        usuarios: { type: integer }
+        por_categoria:
+          type: array
+          items:
+            type: object
+            properties:
+              slug: { type: string }
+              name: { type: string }
+              piezas: { type: integer }
+        por_estado:
+          type: array
+          items:
+            type: object
+            properties:
+              status: { type: string }
+              piezas: { type: integer }
+        por_tipo:
+          type: array
+          items:
+            type: object
+            properties:
+              kind: { type: string }
+              piezas: { type: integer }

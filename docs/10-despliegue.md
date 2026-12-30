@@ -259,7 +259,79 @@ docker compose down -v              # ¡borra la base de datos!
 docker compose up -d --build
 ```
 
-## 10. Rollback
+## 10. Subdominios opcionales (Seerr, Jellystat, Uptime Kuma)
+
+Los tres servicios de operación viven en su propio subdominio y a través de Caddy. **Ninguno está
+activo por defecto**: los bloques del `proxy/Caddyfile` están comentados y los contenedores solo
+arrancan con su perfil de Compose. Mientras no toques nada, lo único publicado es `terror.urukais.com`
+(y `docs.urukais.com` / `media.urukais.com` si los descomentaste).
+
+> **Aviso de exposición.** Al descomentar un bloque, Caddy emite certificado de Let's Encrypt y
+> sirve esa herramienta en HTTPS sin pedir confirmación: queda accesible desde cualquier parte de
+> Internet. Antes de publicarla, comprueba que tiene su propio inicio de sesión con contraseña
+> robusta (y 2FA en Uptime Kuma). Si solo la vas a usar desde tu red, no la publiques: abre un túnel
+> SSH (`ssh -L 5055:127.0.0.1:5055 usuario@servidor`) y usa `http://localhost:5055`.
+
+| Subdominio | Servicio | Contenedor interno | Perfil y orden | DNS |
+|---|---|---|---|---|
+| `solicitudes.urukais.com` | Seerr | `seerr:5055` | `solicitudes` · `make up-solicitudes` | A/CNAME → IP del servidor |
+| `estadisticas.urukais.com` | Jellystat | `jellystat:3000` | `estadisticas` · `make up-estadisticas` | A/CNAME → IP del servidor |
+| `estado.urukais.com` | Uptime Kuma | `uptime-kuma:3001` | `monitorizacion` · `make up-monitorizacion` | A/CNAME → IP del servidor |
+
+Los bloques comentados están al final de `proxy/Caddyfile`, cada uno con su perfil, su nota de DNS
+y su nota de seguridad.
+
+### Procedimiento (por subdominio)
+
+1. **DNS**: crea el registro `A` (o `CNAME`) del subdominio hacia la IP del servidor en el panel de
+   tu proveedor de dominio. Comprueba que resuelve:
+
+   ```bash
+   dig +short solicitudes.urukais.com        # debe devolver la IP del servidor
+   ```
+
+2. **Levanta el perfil** y comprueba que el contenedor queda sano:
+
+   ```bash
+   make up-solicitudes                      # Seerr + Jellyfin (su dependencia)
+   make up-estadisticas                     # Jellystat + su PostgreSQL propio
+   make up-monitorizacion                   # Uptime Kuma
+   docker compose ps
+   ```
+
+3. **Descomenta el bloque** del subdominio en `proxy/Caddyfile` (el de `solicitudes.`, el de
+   `estadisticas.` o el de `estado.`). No hace falta tocar el resto del archivo.
+
+4. **Recarga Caddy** (al reconstruir el contenedor se lee el Caddyfile nuevo; los certificados
+   siguen en los volúmenes `caddy_data` y `caddy_config`):
+
+   ```bash
+   docker compose up -d --force-recreate proxy
+   docker compose logs --tail=30 proxy      # busca errores de certificado o de reverse_proxy
+   curl -sI https://solicitudes.urukais.com | head -1     # esperado: HTTP/2 200
+   ```
+
+   Caddy emite el certificado automáticamente si el DNS ya apunta al servidor y los puertos 80/443
+   están abiertos. Si el DNS no está listo, Caddy no consigue certificado y el subdominio no
+   responderá por HTTPS hasta que lo esté.
+
+5. **Cierra el círculo de seguridad** en la propia herramienta:
+
+   | Herramienta | Qué hacer en el primer acceso |
+   |---|---|
+   | Seerr | Al entrar pide crear la cuenta de administrador. Hazlo de inmediato: hasta entonces no hay credenciales. Seerr puede usar además LDAP/`AUTH_…` si lo necesitas. |
+   | Jellystat | El primer arranque pide usuario y contraseña de administrador; la sesión se firma con `JWT_SECRET` (ya en `.env`). Si se pierden las credenciales, `JS_USER` y `JS_PASSWORD` actúan de acceso de emergencia. |
+   | Uptime Kuma | Crear administrador con contraseña robusta y **activar 2FA** en *Settings → Security → Two Factor Authentication*. Restringe el acceso por IP si tu proveedor lo permite. |
+
+### Cómo cerrarlo otra vez
+
+- **Solo el subdominio**: comenta de nuevo el bloque en `proxy/Caddyfile` y
+  `docker compose up -d --force-recreate proxy`. El contenedor sigue en la red interna (su puerto
+  sigue publicado solo en `127.0.0.1`, nunca en `0.0.0.0`).
+- **También el servicio**: `docker compose --profile monitorizacion stop dark-monitor` (o el perfil
+  que corresponda). `docker compose down` sin perfiles no toca los servicios con perfil activo.
+
+## 11. Rollback
 
 ```bash
 git log --oneline -5
@@ -269,7 +341,7 @@ docker compose up -d --build
 
 Si el problema está en los datos, restaura la última copia con `psql` (ver 11 · Mantenimiento).
 
-## 11. Resumen de URLs
+## 12. Resumen de URLs
 
 | Servicio | URL |
 |---|---|
@@ -278,4 +350,8 @@ Si el problema está en los datos, restaura la última copia con `psql` (ver 11 
 | Salud | <https://terror.urukais.com/api/salud> |
 | Documentación | <https://docs.urukais.com> (si se publica) |
 | Reproductor | <https://media.urukais.com> (si se publica) |
+| Contrato OpenAPI | <https://docs.urukais.com/openapi/viewer.html> · <https://docs.urukais.com/openapi/openapi.yaml> |
+| Solicitudes (Seerr, opcional) | <https://solicitudes.urukais.com> (bloque comentado en `proxy/Caddyfile`) |
+| Estadísticas (Jellystat, opcional) | <https://estadisticas.urukais.com> (bloque comentado en `proxy/Caddyfile`) |
+| Monitorización (Uptime Kuma, opcional) | <https://estado.urukais.com> (bloque comentado en `proxy/Caddyfile`) |
 | Repositorio | <https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro> |
