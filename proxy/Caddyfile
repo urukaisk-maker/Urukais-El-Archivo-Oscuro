@@ -1,0 +1,60 @@
+# ============================================================================
+# URUKAIS — EL ARCHIVO OSCURO · proxy/Caddyfile
+# Puerta de entrada: HTTPS automático (Let's Encrypt), cabeceras de seguridad
+# y reparto de rutas entre portal, API y servicios opcionales.
+#
+# Variables de entorno (ver .env):
+#   SITE_ADDRESS → dirección pública del portal (por defecto terror.urukais.com)
+#                  Para probar en local sin dominio: SITE_ADDRESS=:80 (solo HTTP)
+#   ACME_EMAIL   → correo para la emisión de certificados
+# ============================================================================
+
+{
+	email {$ACME_EMAIL:admin@urukais.com}
+}
+
+{$SITE_ADDRESS:terror.urukais.com} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "geolocation=(), microphone=(), camera=()"
+		-Server
+	}
+
+	# API del archivo (backend Node.js)
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# Portal web (estático, servido por nginx)
+	handle {
+		reverse_proxy web:80
+	}
+}
+
+# ----------------------------------------------------------------------------
+# Servicios opcionales.
+# Descomenta el bloque que necesites cuando levantes su perfil:
+#   docker compose --profile docs up -d
+#   docker compose --profile media up -d
+# ----------------------------------------------------------------------------
+
+# Documentación (MkDocs) en su propio subdominio: docs.urukais.com
+# {
+# 	reverse_proxy docs:8000
+# }
+
+# Servidor multimedia (Jellyfin) en su propio subdominio: media.urukais.com
+# {
+# 	reverse_proxy jellyfin:8096
+# }
+
+# Alternativa con subruta en el mismo dominio (requiere fijar en Jellyfin
+# Ajustes de red → «URL base: /jf»):
+# handle /jf/* {
+# 	reverse_proxy jellyfin:8096
+# }

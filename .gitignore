@@ -1,0 +1,31 @@
+# ---------------------------------------------------------------------------
+# URUKAIS — EL ARCHIVO OSCURO · Archivos ignorados por Git
+# ---------------------------------------------------------------------------
+
+# Entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Dependencias
+node_modules/
+npm-debug.log*
+
+# Copias de seguridad locales
+backups/
+
+# Mediateca: solo se versiona la estructura (README + .gitkeep)
+media/*
+!media/README.md
+!media/*/
+media/*/*
+!media/*/.gitkeep
+
+# Artefactos de documentación y editores
+site/
+.cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log

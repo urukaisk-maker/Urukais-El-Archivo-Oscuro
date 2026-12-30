@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="es" data-noche="off">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>URUKAIS — El Archivo Oscuro · terror.urukais.com</title>
+  <meta name="description" content="Archivo audiovisual de terror, misterio y horror documental: expedientes, cinemateca, vídeos inquietantes, biblioteca oscura, mitología y cámara sonora. Un proyecto de Urukais.">
+  <meta name="theme-color" content="#06060a">
+  <meta property="og:title" content="URUKAIS — El Archivo Oscuro">
+  <meta property="og:description" content="Un archivo prohibido de terror, misterio y horror documental.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=EB+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Pirata+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/estilos.css">
+</head>
+<body>
+  <!-- Capas de efecto atmosférico -->
+  <div class="efecto-grano" aria-hidden="true"></div>
+  <div class="efecto-vineta" aria-hidden="true"></div>
+  <div class="niebla niebla-1" aria-hidden="true"></div>
+  <div class="niebla niebla-2" aria-hidden="true"></div>
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- ============================== CABECERA ============================== -->
+  <header class="cabecera" id="cabecera">
+    <a class="marca" href="#inicio" aria-label="Urukais — El Archivo Oscuro, volver al inicio">
+      <svg class="marca-sigilo" viewBox="0 0 48 48" aria-hidden="true" focusable="false">
+        <path d="M10 6h8v22c0 5 2 8 6 8s6-3 6-8V6h8v23c0 10-6 16-14 16S10 39 10 29V6z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M24 6v8" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="24" cy="12" r="2" fill="currentColor"/>
+      </svg>
+      <span class="marca-texto">
+        <span class="marca-nombre">URUKAIS</span>
+        <span class="marca-sub">El Archivo Oscuro</span>
+      </span>
+    </a>
+
+    <nav class="menu" id="menu" aria-label="Secciones del archivo">
+      <a href="#expedientes" data-seccion="expedientes">Expedientes</a>
+      <a href="#cinemateca" data-seccion="cinemateca">Cinemateca</a>
+      <a href="#videos" data-seccion="videos">Vídeos</a>
+      <a href="#biblioteca" data-seccion="biblioteca">Biblioteca</a>
+      <a href="#mitologia" data-seccion="mitologia">Mitología</a>
+      <a href="#camara-sonora" data-seccion="camara-sonora">Cámara sonora</a>
+    </nav>
+
+    <div class="acciones">
+      <button class="boton-icono" id="btn-buscar" type="button" aria-label="Buscar en el archivo" title="Buscar ( / )">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="boton-icono" id="btn-sonido" type="button" aria-label="Activar ambiente sonoro" aria-pressed="false" title="Ambiente sonoro">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path class="onda-sonido" d="M16 8.5c1.6 1.6 1.6 5.4 0 7M18.6 6c3 3 3 9 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+      <button class="boton-icono" id="btn-noche" type="button" aria-label="Activar modo noche" aria-pressed="false" title="Modo Noche">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 1 1 9.5 4a7 7 0 0 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="boton-icono" id="btn-cuenta" type="button" aria-label="Mi cuenta" title="Mi cuenta">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.5 20c1.4-4 4-6 7.5-6s6.1 2 7.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+      <button class="boton-icono hamburguesa" id="btn-menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="menu">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Panel de volumen del ambiente sonoro -->
+    <div class="panel-sonido" id="panel-sonido" hidden>
+      <label for="volumen-cabecera" class="panel-sonido-etiqueta">Volumen</label>
+      <input type="range" id="volumen-cabecera" min="0" max="100" value="35" aria-label="Volumen del ambiente sonoro">
+      <span class="panel-sonido-valor" id="volumen-cabecera-valor">35</span>
+    </div>
+  </header>
+
+  <!-- ================================ MAIN ================================ -->
+  <main id="contenido">
+
+    <!-- ------------------------------ PORTADA ----------------------------- -->
+    <section class="hero" id="inicio" aria-labelledby="titulo-portada">
+      <div class="hero-fondo" aria-hidden="true"></div>
+      <div class="hero-contenido">
+        <p class="hero-sello">Archivo reservado · terror.urukais.com</p>
+        <h1 class="hero-titulo" id="titulo-portada">URUKAIS</h1>
+        <p class="hero-subtitulo">El Archivo Oscuro</p>
+        <p class="hero-frase">
+          Expedientes, películas, cintas recuperadas y documentos que nadie firmó.
+          Un archivo de terror, misterio y horror documental, abierto solo para quien se atreva a entrar.
+        </p>
+        <div class="hero-acciones">
+          <a class="boton" href="#expedientes">Abrir el archivo</a>
+          <a class="boton boton-fantasma" href="#camara-sonora">Entrar en la cámara sonora</a>
+        </div>
+        <p class="hero-aviso">Contiene material perturbador. Audiencia madura · +16</p>
+      </div>
+
+      <dl class="hero-estadisticas" id="estadisticas-portada">
+        <div><dt>piezas catalogadas</dt><dd data-contador="piezas">0</dd></div>
+        <div><dt>secciones</dt><dd data-contador="secciones">0</dd></div>
+        <div><dt>etiquetas</dt><dd data-contador="etiquetas">0</dd></div>
+        <div><dt>año de apertura</dt><dd data-contador="anio">2026</dd></div>
+      </dl>
+
+      <a class="hero-scroll" href="#expedientes" aria-label="Desplazarse al archivo">
+        <span aria-hidden="true"></span>
+      </a>
+    </section>
+
+    <!-- ----------------------------- EXPEDIENTES -------------------------- -->
+    <section class="seccion" id="expedientes" aria-labelledby="titulo-expedientes">
+      <header class="seccion-cabecera revelar">
+        <span class="seccion-numero" aria-hidden="true">I</span>
+        <div>
+          <h2 class="seccion-titulo" id="titulo-expedientes">Expedientes</h2>
+          <p class="seccion-descripcion">Casos, desapariciones y misterios reconstruidos a partir de testimonios, cintas y documentos.</p>
+        </div>
+      </header>
+      <div class="rejilla" id="rejilla-expedientes"></div>
+    </section>
+
+    <!-- ----------------------------- CINEMECTA ---------------------------- -->
+    <section class="seccion" id="cinemateca" aria-labelledby="titulo-cinemateca">
+      <header class="seccion-cabecera revelar">
+        <span class="seccion-numero" aria-hidden="true">II</span>
+        <div>
+          <h2 class="seccion-titulo" id="titulo-cinemateca">Cinemateca del terror</h2>
+          <p class="seccion-descripcion">Cine de horror clásico en dominio público, restaurado y comentado por el archivo.</p>
+        </div>
+      </header>
+      <div class="rejilla" id="rejilla-cinemateca"></div>
+    </section>
+
+    <!-- ------------------------------ VÍDEOS ------------------------------ -->
+    <section class="seccion" id="videos" aria-labelledby="titulo-videos">
+      <header class="seccion-cabecera revelar">
+        <span class="seccion-numero" aria-hidden="true">III</span>
+        <div>
+          <h2 class="seccion-titulo" id="titulo-videos">Vídeos inquietantes</h2>
+          <p class="seccion-descripcion">Cortometrajes, cintas recuperadas y material audiovisual creado para el archivo.</p>
+        </div>
+      </header>
+      <div class="rejilla" id="rejilla-videos"></div>
+    </section>
+
+    <!-- ----------------------------- BIBLIOTECA --------------------------- -->
+    <section class="seccion" id="biblioteca" aria-labelledby="titulo-biblioteca">
+      <header class="seccion-cabecera revelar">
+        <span class="seccion-numero" aria-hidden="true">IV</span>
+        <div>
+          <h2 class="seccion-titulo" id="titulo-biblioteca">Biblioteca oscura</h2>
+          <p class="seccion-descripcion">Dossiers, transcripciones y documentos descargables para consulta.</p>
+        </div>
+      </header>
+      <div class="rejilla" id="rejilla-biblioteca"></div>
+    </section>
+
+    <!-- ----------------------------- MITOLOGÍA ---------------------------- -->
+    <section class="seccion" id="mitologia" aria-labelledby="titulo-mitologia">
+      <header class="seccion-cabecera revelar">
+        <span class="seccion-numero" aria-hidden="true">V</span>
+        <div>
+          <h2 class="seccion-titulo" id="titulo-mitologia">Mitología y leyendas</h2>
+          <p class="seccion-descripcion">Tradición oral, seres del folclore y leyendas documentadas de la península.</p>
+        </div>
+      </header>
+      <div class="rejilla" id="rejilla-mitologia"></div>
+    </section>
+
+    <!-- --------------------------- CÁMARA SONORA -------------------------- -->
+    <section class="seccion" id="camara-sonora" aria-labelledby="titulo-camara-sonora">
+      <header class="seccion-cabecera revelar">
+        <span class="seccion-numero" aria-hidden="true">VI</span>
+        <div>
+          <h2 class="seccion-titulo" id="titulo-camara-sonora">Cámara sonora</h2>
+          <p class="seccion-descripcion">Paisajes sonoros, drones y ambientes para acompañar la consulta del archivo.</p>
+        </div>
+      </header>
+
+      <div class="camara-panel revelar">
+        <div class="camara-panel-cabecera">
+          <h3>Ambiente del archivo</h3>
+          <p class="camara-estado" id="cam-estado" role="status">Ambiente en pausa</p>
+        </div>
+
+        <div class="camara-presets" role="group" aria-label="Ambientes disponibles">
+          <button type="button" class="preset activo" data-preset="archivo">Archivo</button>
+          <button type="button" class="preset" data-preset="niebla">Niebla</button>
+          <button type="button" class="preset" data-preset="organo">Órgano</button>
+          <button type="button" class="preset" data-preset="latido">Latido</button>
+        </div>
+
+        <div class="camara-controles">
+          <button type="button" class="boton" id="cam-sonido-toggle" aria-pressed="false">Activar ambiente</button>
+          <div class="camara-volumen">
+            <label for="cam-volumen">Volumen</label>
+            <input type="range" id="cam-volumen" min="0" max="100" value="35">
+            <span id="cam-volumen-valor">35</span>
+          </div>
+        </div>
+
+        <p class="camara-nota">
+          La música se sintetiza en vivo en tu navegador (Web Audio API): sin archivos, sin descargas y sin derechos de terceros.
+          Nunca suena sin tu permiso y recuerda tu preferencia en este dispositivo. El <strong>Modo Noche</strong> cambia el ambiente automáticamente.
+        </p>
+      </div>
+
+      <div class="rejilla" id="rejilla-camara-sonora"></div>
+    </section>
+
+  </main>
+
+  <!-- ================================ PIE ================================ -->
+  <footer class="pie">
+    <div class="pie-interior">
+      <p class="pie-marca">
+        <strong>URUKAIS — El Archivo Oscuro</strong> · terror.urukais.com · Un proyecto de Urukais
+      </p>
+      <p class="pie-nota">
+        Las obras audiovisuales alojadas son de dominio público o de creación propia. La documentación describe
+        procedimientos de archivo, investigación y entretenimiento; no constituye asesoramiento profesional.
+      </p>
+      <nav class="pie-enlaces" aria-label="Enlaces del proyecto">
+        <a href="https://docs.urukais.com" rel="noopener">Documentación</a>
+        <a href="https://media.urukais.com" rel="noopener">Reproductor (Jellyfin)</a>
+        <a href="https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro" rel="noopener">Repositorio en GitHub</a>
+        <a href="https://urukais.com" rel="noopener">Urukais.com</a>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- ============================== MODALES ============================== -->
+
+  <!-- Ficha de pieza -->
+  <div class="modal" id="modal-ficha" hidden role="dialog" aria-modal="true" aria-labelledby="ficha-titulo">
+    <div class="modal-fondo" data-cerrar></div>
+    <div class="modal-caja" role="document">
+      <button class="modal-cerrar" type="button" data-cerrar aria-label="Cerrar ficha">✕</button>
+      <div id="ficha-contenido"></div>
+    </div>
+  </div>
+
+  <!-- Buscador -->
+  <div class="modal" id="modal-buscar" hidden role="dialog" aria-modal="true" aria-labelledby="buscar-titulo">
+    <div class="modal-fondo" data-cerrar></div>
+    <div class="modal-caja modal-caja-estrecha" role="document">
+      <button class="modal-cerrar" type="button" data-cerrar aria-label="Cerrar buscador">✕</button>
+      <h2 class="modal-titulo" id="buscar-titulo">Buscar en el archivo</h2>
+      <label class="sr-only" for="buscar-entrada">Término de búsqueda</label>
+      <input class="buscar-entrada" id="buscar-entrada" type="search" placeholder="título, lugar, etiqueta…" autocomplete="off">
+      <ul class="buscar-resultados" id="buscar-resultados"></ul>
+      <p class="buscar-vacio" id="buscar-vacio" hidden>Ningún expediente coincide con esa búsqueda.</p>
+    </div>
+  </div>
+
+  <!-- Cuenta -->
+  <div class="modal" id="modal-cuenta" hidden role="dialog" aria-modal="true" aria-labelledby="cuenta-titulo">
+    <div class="modal-fondo" data-cerrar></div>
+    <div class="modal-caja modal-caja-estrecha" role="document">
+      <button class="modal-cerrar" type="button" data-cerrar aria-label="Cerrar cuenta">✕</button>
+      <div id="cuenta-contenido"></div>
+    </div>
+  </div>
+
+  <!-- Aviso flotante -->
+  <div class="aviso" id="aviso" role="status" aria-live="polite" hidden></div>
+
+  <noscript>
+    <p class="noscript">Este archivo necesita JavaScript para mostrar el catálogo. Actívalo y vuelve a entrar.</p>
+  </noscript>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

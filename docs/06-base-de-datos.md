@@ -1,0 +1,181 @@
+# 06 · Base de datos
+
+**URUKAIS — El Archivo Oscuro** · Versión 1.0 · 30 de diciembre de 2026
+
+## 1. Modelo entidad-relación
+
+```mermaid
+erDiagram
+    CATEGORIAS ||--o{ ITEMS : contiene
+    ITEMS ||--o{ ITEM_TAGS : etiquetada
+    TAGS ||--o{ ITEM_TAGS : etiqueta
+    USERS ||--o{ FAVORITES : guarda
+    ITEMS ||--o{ FAVORITES : guardado
+    USERS ||--o{ WATCH_HISTORY : consulta
+    ITEMS ||--o{ WATCH_HISTORY : consultado
+
+    CATEGORIAS {
+        serial id PK
+        text slug UK
+        text name
+        text description
+        text icon
+    }
+    ITEMS {
+        serial id PK
+        text slug UK
+        text title
+        text subtitle
+        int category_id FK
+        text kind
+        int year
+        text country
+        int duration_minutes
+        text synopsis
+        text status
+        text classification
+        text content_url
+        bool featured
+        tsvector search_tsv
+    }
+    TAGS {
+        serial id PK
+        text slug UK
+        text name
+    }
+    USERS {
+        serial id PK
+        text username UK
+        text email UK
+        text password_hash
+        text role
+    }
+    FAVORITES {
+        int user_id PK,FK
+        int item_id PK,FK
+    }
+    WATCH_HISTORY {
+        int user_id PK,FK
+        int item_id PK,FK
+        int progreso
+        timestamptz actualizado_en
+    }
+```
+
+## 2. Tablas
+
+### `categorias` — secciones del archivo
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `id` | serial PK | 1–6 en el seed |
+| `slug` | text UNIQUE | `expedientes`, `cinemateca`, `videos`, `biblioteca`, `mitologia`, `camara-sonora` |
+| `name` | text | Nombre visible |
+| `description` | text | Texto de la sección |
+| `icon` | text | Identificador del icono |
+
+### `items` — catálogo de piezas
+
+| Columna | Tipo | Restricciones / notas |
+|---|---|---|
+| `id` | serial PK | 1–20 en el seed |
+| `slug` | text UNIQUE | URL amigable |
+| `title` / `subtitle` | text / text | Título y subtítulo |
+| `category_id` | integer FK → `categorias` | `ON DELETE RESTRICT` |
+| `kind` | text CHECK | `documental`, `pelicula`, `video`, `documento`, `leyenda`, `musica` |
+| `year` | integer CHECK | 1888–2100 |
+| `country` | text | País de origen |
+| `duration_minutes` | integer CHECK | > 0 (minutos o páginas si es documento) |
+| `synopsis` | text NOT NULL | Sinopsis |
+| `status` | text CHECK | `documentado`, `testimonio`, `leyenda`, `ficcion`, `original` |
+| `classification` | text | p. ej. `13+`, `16+`, `18+`, `Todo público` |
+| `content_url` | text | Ruta al material en Jellyfin o documento (opcional) |
+| `featured` | boolean | Destacada en portada |
+| `search_tsv` | tsvector GENERATED | Columna generada con pesos A/B/C para búsqueda |
+
+### `tags` e `item_tags`
+
+- `tags`: `id`, `slug` UNIQUE, `name`.
+- `item_tags`: tabla puente `(item_id, tag_id)` con PK compuesta y `ON DELETE CASCADE`.
+
+### `users`
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `username` | text UNIQUE CHECK | `^[a-zA-Z0-9_]{3,24}$` |
+| `email` | text UNIQUE CHECK | formato básico de correo |
+| `password_hash` | text | `scrypt$sal$hash` |
+| `role` | text CHECK | `lector` (defecto), `archivista`, `admin` |
+
+### `favorites`
+
+`user_id` + `item_id` (PK compuesta, ambos `ON DELETE CASCADE`) y `created_at`.
+
+### `watch_history`
+
+`user_id` + `item_id` (PK compuesta), `progreso` (0–100), `actualizado_en`.
+
+## 3. Índices y búsqueda
+
+| Índice | Tipo | Uso |
+|---|---|---|
+| `items_category_idx` | btree | Listados por sección |
+| `items_kind_idx` / `items_status_idx` / `items_year_idx` | btree | Filtros |
+| `items_search_idx` | GIN sobre `search_tsv` | Búsqueda a texto completo en español |
+| `items_title_trgm` | GIN (`pg_trgm`) | Similitud y `ILIKE` acelerado |
+| `item_tags_tag_idx` | btree | Piezas por etiqueta |
+| `watch_history_user_idx` | btree | Historial por usuario y fecha |
+
+La búsqueda combina `websearch_to_tsquery('spanish', …)` con `ILIKE` para tolerar términos incompletos.
+La extensión `pg_trgm` se crea en el propio script de esquema.
+
+## 4. Integridad
+
+- Claves foráneas con `RESTRICT` (categorías) o `CASCADE` (etiquetas, favoritos, historial).
+- Restricciones `CHECK` en tipos, estados, años, duraciones, progreso y formato de usuario/correo.
+- Unicidad en `slug`, `username`, `email` y en las tablas puente.
+
+## 5. Migraciones e inicialización
+
+- `backend/migrations/001_esquema.sql` — extensión, tablas, índices y comentarios.
+- `backend/migrations/002_datos.sql` — **generado** por `scripts/generar-datos.mjs` (categorías, 20 piezas,
+  46 etiquetas, relaciones y usuario `admin`).
+
+Ambos se montan en `/docker-entrypoint-initdb.d/` y se ejecutan en el primer arranque de `dark-db`.
+
+### Regenerar datos
+
+```bash
+node scripts/generar-datos.mjs
+```
+
+El script vuelve a escribir `002_datos.sql` y la instantánea `frontend/public/data/catalogo.json` a partir de
+una única fuente de verdad. Si la base ya está inicializada, aplícalo con:
+
+```bash
+docker compose down -v && docker compose up -d      # reinicia la base de datos
+# o bien, sin borrar:
+docker compose exec -T db psql -U archivo -d archivo_oscuro < backend/migrations/002_datos.sql
+```
+
+> El seed usa `ON CONFLICT DO NOTHING` y ajusta las secuencias (`setval`), por lo que es seguro
+> reejecutarlo sobre un esquema vacío o ya sembrado.
+
+## 6. Copias de seguridad
+
+```bash
+./scripts/backup.sh                  # pg_dump + configuración → ./backups
+./scripts/backup.sh --con-media      # incluye la mediateca (pesada)
+```
+
+Restauración:
+
+```bash
+docker compose exec -T db psql -U archivo -d archivo_oscuro < backups/db-AAAAMMDD-HHMMSS.sql
+```
+
+## 7. Escalado previsto
+
+- Índice GIN adicional por etiquetas frecuentes y materialized views para estadísticas si crece el catálogo.
+- Particionado por año solo si el historial crece de forma significativa.
+- Réplica de solo lectura o `pgbouncer` si el proyecto se abre a tráfico público considerable.

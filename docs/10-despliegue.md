@@ -1,0 +1,164 @@
+# 10 · Despliegue
+
+**URUKAIS — El Archivo Oscuro** · Versión 1.0 · 30 de diciembre de 2026
+
+## 1. Requisitos del servidor
+
+| Elemento | Mínimo | Recomendado |
+|---|---|---|
+| Sistema operativo | Linux Garuda (cualquier derivada de Arch) | Linux Garuda actualizada |
+| Docker Engine | 24+ | 26+ |
+| Docker Compose | plugin v2 (`docker compose`) | v2.29+ |
+| CPU | 2 núcleos | 4 núcleos |
+| RAM | 4 GB | 8 GB |
+| Disco | 20 GB libres | 100 GB+ SSD (mediateca) |
+| Red | IP pública o DDNS | IP fija, 100 Mbps |
+
+## 2. Preparación del servidor (Garuda)
+
+```bash
+# 1) Instalar Docker y el plugin de Compose
+sudo pacman -Syu docker docker-compose
+
+# 2) Habilitar y arrancar Docker
+sudo systemctl enable --now docker
+
+# 3) Añadir el usuario al grupo docker (opcional, evita sudo)
+sudo usermod -aG docker "$USER"   # cerrar sesión y volver a entrar
+
+# 4) Firewall: solo web
+sudo pacman -S ufw
+sudo ufw allow 80,443/tcp
+sudo ufw enable
+```
+
+## 3. DNS
+
+| Registro | Nombre | Tipo | Valor |
+|---|---|---|---|
+| A | `terror` | A | IP pública del servidor |
+| A (opcional) | `docs` | A | Misma IP (si se publica la documentación) |
+| A (opcional) | `media` | A | Misma IP (si se publica Jellyfin) |
+
+Comprueba la propagación antes de levantar Caddy:
+
+```bash
+dig +short terror.urukais.com
+```
+
+## 4. Instalación del proyecto
+
+```bash
+# 1) Clonar el repositorio
+git clone https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro.git
+cd Urukais-El-Archivo-Oscuro
+
+# 2) Configurar entorno
+cp .env.example .env
+nano .env          # editar SITE_ADDRESS, ACME_EMAIL, contraseñas y JWT_SECRET
+
+# 3) Levantar la pila completa (construye las imágenes)
+make up
+# equivale a: docker compose up -d --build
+
+# 4) Comprobar estado
+make ps
+make salud         # curl http://127.0.0.1:3000/api/salud
+```
+
+## 5. Verificación
+
+```bash
+# Portal por HTTPS (esperado: 200)
+curl -I https://terror.urukais.com/
+
+# API a través del proxy (esperado: estado ok)
+curl -s https://terror.urukais.com/api/salud
+
+# Catálogo
+curl -s 'https://terror.urukais.com/api/items?limite=2'
+```
+
+En el navegador:
+
+1. Abrir <https://terror.urukais.com> y comprobar el candado de certificado.
+2. Recorrer las seis secciones; pulsar una tarjeta y abrir la ficha.
+3. Probar el buscador (`/`) y el Modo Noche.
+4. Activar la cámara sonora (botón de altavoz) y mover el volumen.
+
+## 6. Primer arranque: tareas posteriores
+
+### Cambiar la contraseña de `admin`
+
+Sigue el procedimiento de [09 · Seguridad](09-seguridad.md) (§2). Es obligatorio antes de abrir el sitio al
+público.
+
+### Crear la mediateca y las bibliotecas de Jellyfin (opcional)
+
+```bash
+make up-media          # levanta Jellyfin en 127.0.0.1:8096
+```
+
+1. Abrir <http://localhost:8096> y completar el asistente (idioma español, usuario administrador).
+2. Crear bibliotecas sobre `/media/peliculas`, `/media/documentales`, `/media/videos`, `/media/musica`,
+   `/media/imagenes`.
+3. Copiar el material audiovisual a `./media/...` con los nombres recomendados (ver 08 · Multimedia).
+4. Si se quiere publicar en `media.urukais.com`, descomenta el bloque correspondiente en `proxy/Caddyfile`
+   y recarga Caddy (`docker compose restart proxy`).
+5. Si se sirve bajo subruta `/jf/`, fija en Jellyfin *Ajustes de red → URL base: /jf*.
+
+### Publicar la documentación
+
+```bash
+make up-docs           # MkDocs en http://localhost:8000
+```
+
+Para publicarla en `docs.urukais.com`, descomenta el bloque de documentación en `proxy/Caddyfile` y reinicia
+`proxy`. Alternativa sin servidor: el workflow de GitHub Actions (`.github/workflows/docs.yml`) construye el
+sitio y lo publica en GitHub Pages (activa Pages con origen «GitHub Actions» en los ajustes del repositorio).
+
+## 7. Pruebas locales sin dominio
+
+```bash
+# En .env:  SITE_ADDRESS=:80
+docker compose up -d --build
+# Portal: http://localhost  ·  API: http://localhost/api/salud
+```
+
+Caddy servirá HTTP plano (sin certificados) mientras `SITE_ADDRESS` empiece por `:`.
+
+## 8. Actualizar el proyecto
+
+```bash
+git pull
+docker compose pull                 # imágenes oficiales (caddy, postgres, jellyfin…)
+docker compose up -d --build        # reconstruye portal y API
+```
+
+Si cambian las migraciones y hay que reaplicarlas:
+
+```bash
+docker compose down -v              # ¡borra la base de datos!
+docker compose up -d --build
+```
+
+## 9. Rollback
+
+```bash
+git log --oneline -5
+git checkout <commit-anterior>      # o: git revert <commit>
+docker compose up -d --build
+```
+
+Si el problema está en los datos, restaura la última copia con `psql` (ver 11 · Mantenimiento).
+
+## 10. Resumen de URLs
+
+| Servicio | URL |
+|---|---|
+| Portal | <https://terror.urukais.com> |
+| API | <https://terror.urukais.com/api> |
+| Salud | <https://terror.urukais.com/api/salud> |
+| Documentación | <https://docs.urukais.com> (si se publica) |
+| Reproductor | <https://media.urukais.com> (si se publica) |
+| Repositorio | <https://github.com/urukaisk-maker/Urukais-El-Archivo-Oscuro> |

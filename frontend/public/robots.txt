@@ -1,0 +1,6 @@
+# URUKAIS — El Archivo Oscuro · terror.urukais.com
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /jf/
+Disallow: /docs/

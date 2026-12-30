@@ -1,0 +1,152 @@
+# ============================================================================
+# URUKAIS — EL ARCHIVO OSCURO · docker-compose.yml
+# Pila de servicios del archivo (terror.urukais.com)
+#
+# Puesta en marcha:
+#   cp .env.example .env     # editar secretos
+#   docker compose up -d --build
+#
+# Perfiles opcionales:
+#   docker compose --profile media up -d   → añade Jellyfin (servidor multimedia)
+#   docker compose --profile docs up -d    → añade la documentación MkDocs
+# ============================================================================
+
+name: archivo-oscuro
+
+x-reinicio: &reinicio
+  restart: unless-stopped
+
+services:
+  # --------------------------------------------------------------------------
+  # dark-proxy · Puerta de entrada (Caddy: HTTPS automático + reparto de rutas)
+  # --------------------------------------------------------------------------
+  proxy:
+    <<: *reinicio
+    image: caddy:2-alpine
+    container_name: dark-proxy
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    environment:
+      SITE_ADDRESS: ${SITE_ADDRESS:-terror.urukais.com}
+      ACME_EMAIL: ${ACME_EMAIL:-admin@urukais.com}
+    volumes:
+      - ./proxy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - web
+      - api
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-web · Portal estático (nginx)
+  # --------------------------------------------------------------------------
+  web:
+    <<: *reinicio
+    build: ./frontend
+    container_name: dark-web
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-api · Backend REST (Node.js)
+  # --------------------------------------------------------------------------
+  api:
+    <<: *reinicio
+    build: ./backend
+    container_name: dark-api
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      PGHOST: db
+      PGPORT: "5432"
+      PGUSER: ${POSTGRES_USER:-archivo}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      PGDATABASE: ${POSTGRES_DB:-archivo_oscuro}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
+      JWT_EXPIRES: ${JWT_EXPIRES:-7d}
+      CORS_ORIGIN: ${CORS_ORIGIN:-}
+    ports:
+      # Solo localhost: para depuración. El acceso público va por Caddy.
+      - "127.0.0.1:3000:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-db · PostgreSQL 16 (catálogo, usuarios, favoritos e historial)
+  # --------------------------------------------------------------------------
+  db:
+    <<: *reinicio
+    image: postgres:16-alpine
+    container_name: dark-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-archivo}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Define POSTGRES_PASSWORD en .env}
+      POSTGRES_DB: ${POSTGRES_DB:-archivo_oscuro}
+      TZ: Europe/Madrid
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/migrations/001_esquema.sql:/docker-entrypoint-initdb.d/001_esquema.sql:ro
+      - ./backend/migrations/002_datos.sql:/docker-entrypoint-initdb.d/002_datos.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-archivo} -d ${POSTGRES_DB:-archivo_oscuro}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-media · Jellyfin (perfil opcional «media»)
+  # --------------------------------------------------------------------------
+  jellyfin:
+    <<: *reinicio
+    image: jellyfin/jellyfin:12.4
+    container_name: dark-media
+    profiles: ["media"]
+    environment:
+      TZ: Europe/Madrid
+      JELLYFIN_PublishedServerUrl: ${SITE_PUBLIC_URL:-https://terror.urukais.com}
+    volumes:
+      - jellyfin_config:/config
+      - jellyfin_cache:/cache
+      - ./media:/media:ro
+    ports:
+      # Solo localhost. El acceso público va por Caddy (bloque comentado en Caddyfile).
+      - "127.0.0.1:8096:8096"
+    networks:
+      - red_archivo
+
+  # --------------------------------------------------------------------------
+  # dark-docs · Documentación MkDocs Material (perfil opcional «docs»)
+  # --------------------------------------------------------------------------
+  docs:
+    image: squidfunk/mkdocs-material
+    container_name: dark-docs
+    profiles: ["docs"]
+    command: ["serve", "-a", "0.0.0.0:8000", "--no-livereload"]
+    volumes:
+      - .:/docs:ro
+    networks:
+      - red_archivo
+
+# --------------------------------------------------------------------------
+# Red y volúmenes persistentes
+# --------------------------------------------------------------------------
+networks:
+  red_archivo:
+    driver: bridge
+
+volumes:
+  caddy_data:
+  caddy_config:
+  pgdata:
+  jellyfin_config:
+  jellyfin_cache:
