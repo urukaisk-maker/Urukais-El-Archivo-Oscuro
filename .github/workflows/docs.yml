@@ -37,6 +37,17 @@ jobs:
       - name: Construir el sitio
         run: mkdocs build --strict
 
+      - name: Comprobar que GitHub Pages está activado
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh api "repos/${GITHUB_REPOSITORY}/pages" >/dev/null 2>&1; then
+            echo "::error::GitHub Pages no está activado en este repositorio."
+            echo "::error::Ve a Settings -> Pages -> Build and deployment -> Source: «GitHub Actions» y vuelve a lanzar este flujo."
+            exit 1
+          fi
+          echo "GitHub Pages está activado: se publicará el sitio."
+
       - name: Configurar GitHub Pages
         uses: actions/configure-pages@v5
 
