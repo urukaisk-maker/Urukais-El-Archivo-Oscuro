@@ -37,7 +37,7 @@ echo "==========================================================="
 
 # --- 1) Portal (contenedor dark-web frente a frontend/public) ----------------
 echo
-echo "[1/4] Portal · contenedor dark-web vs frontend/public"
+echo "[1/5] Portal · contenedor dark-web vs frontend/public"
 if command -v docker >/dev/null 2>&1; then
   for archivo in index.html css/estilos.css js/app.js js/ambiente.js; do
     LOCAL="$(sha256sum "frontend/public/${archivo}" 2>/dev/null | cut -d' ' -f1 || true)"
