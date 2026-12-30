@@ -172,7 +172,7 @@ function plantillaTarjeta(pieza) {
   return `
     <article class="tarjeta revelar" tabindex="0" role="button" data-slug="${esc(pieza.slug)}"
              aria-label="${esc(pieza.title)}${pieza.year ? `, ${pieza.year}` : ''}. Abrir ficha.">
-      <div class="tarjeta-portada${tieneCaratula ? ' con-imagen' : ''}" data-cat="${esc(categoria)}"${tieneCaratula ? ` style="--imagen: url('img/piezas/${esc(pieza.slug)}.jpg')"` : ''}>
+      <div class="tarjeta-portada" data-cat="${esc(categoria)}"${tieneCaratula ? ` data-foto="img/piezas/${esc(pieza.slug)}.jpg"` : ''}>
         <span class="tarjeta-siglo" aria-hidden="true">${sigla}</span>
         <span class="chip ${estadoClase}"><i></i>${esc(ETIQUETAS_ESTADO[pieza.status] || pieza.status)}</span>
         ${duracion ? `<span class="tarjeta-duracion">${esc(duracion)}</span>` : ''}
@@ -187,6 +187,37 @@ function plantillaTarjeta(pieza) {
     </article>`;
 }
 
+/* Carga diferida de carátulas: la imagen se aplica cuando la tarjeta está cerca de
+   pantalla (IntersectionObserver) para no descargar 20 JPEG de golpe. Si no hay soporte,
+   se aplican todas. El fondo de la categoría queda como respaldo hasta entonces. */
+function aplicarFoto(el) {
+  const ruta = el?.dataset?.foto;
+  if (!ruta) return;
+  el.style.setProperty('--imagen', `url('${ruta}')`);
+  el.classList.add('con-imagen');
+  el.removeAttribute('data-foto');
+}
+
+function observarFotos() {
+  const pendientes = $$('.tarjeta-portada[data-foto], .ficha-portada[data-foto]');
+  if (!pendientes.length) return;
+  if (!('IntersectionObserver' in window)) {
+    pendientes.forEach(aplicarFoto);
+    return;
+  }
+  const observador = new IntersectionObserver(
+    (entradas) => {
+      for (const entrada of entradas) {
+        if (!entrada.isIntersecting) continue;
+        aplicarFoto(entrada.target);
+        observador.unobserve(entrada.target);
+      }
+    },
+    { rootMargin: '320px 0px' },
+  );
+  pendientes.forEach((el) => observador.observe(el));
+}
+
 function renderizarSecciones() {
   for (const seccion of SECCIONES) {
     const rejilla = document.getElementById(`rejilla-${seccion.id}`);
@@ -195,6 +226,7 @@ function renderizarSecciones() {
     rejilla.innerHTML = piezas.map(plantillaTarjeta).join('');
   }
   observarRevelados();
+  observarFotos();
 }
 
 /** Añade a las tarjetas ya pintadas el botón de favorito (tras iniciar sesión). */
@@ -299,7 +331,7 @@ function plantillaFicha(pieza) {
   }
 
   return `
-    <div class="ficha-portada${tieneCaratula ? ' con-imagen' : ''}" data-cat="${esc(categoria)}"${tieneCaratula ? ` style="--imagen: url('img/piezas/${esc(pieza.slug)}.jpg')"` : ''}>
+    <div class="ficha-portada" data-cat="${esc(categoria)}"${tieneCaratula ? ` data-foto="img/piezas/${esc(pieza.slug)}.jpg"` : ''}>
       <span class="ficha-siglo" aria-hidden="true">${sigla}</span>
     </div>
     <div class="ficha-cuerpo">
@@ -336,6 +368,7 @@ function abrirFicha(slug) {
   if (!pieza) return;
   fichaSlug = slug;
   $('#ficha-contenido').innerHTML = plantillaFicha(pieza);
+  observarFotos();
   abrirModal('modal-ficha');
 }
 

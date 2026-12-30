@@ -172,6 +172,27 @@ Al activarlo (`#btn-noche` o `localStorage: archivo.noche = 1`):
 - Foco visible con contorno dorado (`:focus-visible`).
 - `prefers-reduced-motion` respetado.
 
+### Rendimiento de carga
+
+- Las **carátulas se cargan de forma diferida**: la tarjeta lleva `data-foto` y la imagen
+  (`--imagen`) se aplica cuando está a menos de 320 px de la pantalla (`IntersectionObserver` en
+  `app.js`). Sin soporte de `IntersectionObserver` se aplican todas; hasta entonces se ve el fondo
+  de la categoría.
+- La imagen de portada para redes (`og-cover.jpg`) no se muestra en la página.
+- `nginx` sirve `/img/` con `expires 7d` y el HTML/CSS/JS con revalidación (`expires -1`), de modo que
+  reconstruir la imagen del portal basta para publicar cambios sin invalidar toda la caché.
+
+### Lista de comprobación para cambios futuros
+
+- [ ] Nuevo texto sobre fondo: contraste suficiente (texto hueso sobre negro carbón; evitar rojo
+      sangre oscuro para texto pequeño).
+- [ ] Nuevo control interactivo: alcanzable con `Tab`, activable con `Enter`/`Espacio`, con
+      `:focus-visible` visible y `aria-label` o texto asociado.
+- [ ] Nueva imagen: texto alternativo descriptivo si aporta información, `aria-hidden` o `alt=""`
+      si es decorativa.
+- [ ] Nuevo recurso pesado: carga diferida o `loading="lazy"`.
+- [ ] `mkdocs build --strict` sin avisos y `make verificar` en verde.
+
 ## 10. Textos clave
 
 - Portada: «Archivo reservado · terror.urukais.com».
