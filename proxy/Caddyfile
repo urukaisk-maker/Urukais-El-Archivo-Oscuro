@@ -53,6 +53,27 @@
 # 	reverse_proxy jellyfin:8096
 # }
 
+# Solicitudes (Seerr): solicitudes.urukais.com
+# Requiere el perfil «solicitudes» (make up-solicitudes) y un registro DNS
+# A/CNAME del subdominio hacia la IP del servidor.
+# {
+# 	reverse_proxy seerr:5055
+# }
+
+# Estadísticas de visionado (Jellystat): estadisticas.urukais.com
+# Requiere el perfil «estadisticas» (make up-estadisticas) y su DNS.
+# {
+# 	reverse_proxy jellystat:3000
+# }
+
+# Monitorización (Uptime Kuma): estado.urukais.com
+# Requiere el perfil «monitorizacion» (make up-monitorizacion) y su DNS.
+# Uptime Kuma tiene su propio inicio de sesión: activa 2FA desde su panel
+# antes de publicarlo en Internet.
+# {
+# 	reverse_proxy uptime-kuma:3001
+# }
+
 # Alternativa con subruta en el mismo dominio (requiere fijar en Jellyfin
 # Ajustes de red → «URL base: /jf»):
 # handle /jf/* {
