@@ -117,7 +117,90 @@ no hay melodías complejas ni voces; es paisaje sonoro, no música con estructur
 - La mediateca no se sirve a través de Caddy salvo que se desbloquee el bloque de subdominio; el streaming
   directo reduce latencia.
 
-## 8. Pendientes
+## 8. Plugins de Jellyfin (perfil `media`)
+
+> Los plugins son software de terceros que corre con acceso total al servidor. Instala solo los que se
+> enlazan aquí, desde el repositorio oficial de su autor, y antes de actualizar Jellyfin comprueba que
+> tienen versión para la tuya: Jellyfin 12 usa .NET 10 y los plugins hechos para 10.11 **no cargan** (hay
+> que reinstalarlos desde su repositorio cuando el autor publique la versión compatible).
+
+Se instalan desde el panel de administración (`http://localhost:8096` en local) en **Dashboard →
+Plugins → Catálogo** (*Catalog*), después de añadir el repositorio del autor en **Dashboard → Plugins →
+Repositorios**. Tras cada instalación, reinicia el servidor (**Dashboard → botón *Reiniciar***) y
+comprueba que aparece en **Plugins → Mis plugins** (*My Plugins*) con su versión.
+
+| Orden | Plugin | Para qué sirve | Repositorio (manifest) |
+|---|---|---|---|
+| 1 | **Home Screen Sections** (requiere **File Transformation** y **Plugin Pages**) | Sustituye el inicio por secciones dinámicas tipo Netflix | `https://www.iamparadox.dev/jellyfin/plugins/manifest.json` |
+| 2 | **Editor's Choice** | Carrusel de contenido destacado a pantalla completa en la portada | `https://github.com/lachlandcp/jellyfin-editors-choice-plugin/raw/main/manifest.json` |
+| 3 | **Achievement Badges** | Insignias y logros por visionado (primer visionado, maratones, madrugadas…) | `https://raw.githubusercontent.com/ZL154/AchievementBadges_for_Jellyfin/main/manifest.json` |
+| 4 | **Animated Covers** | Miniaturas animadas (WebP) generadas desde los propios vídeos, sin transcodificar | `https://raw.githubusercontent.com/pa-philos/jellyfin-plugin-animated-covers/master/manifest.json` |
+
+### 8.1 Home Screen Sections y la sección «Expedientes destacados»
+
+1. **Crea la colección** en Jellyfin (biblioteca de películas → menú «…» junto al nombre → *Nueva
+   colección*): nombre **Expedientes destacados**, y añade los cuatro expedientes del catálogo
+   (`Expediente 001 · El Hotel del Cerro`, `002 · Hospital San Lázaro`, `003 · El silencio de Atapuerca`,
+   `004 · Las voces de la niebla`). Marca la colección como destacada.
+2. Instala **File Transformation**, **Plugin Pages** y **Home Screen Sections** (mismo repositorio) y
+   reinicia.
+3. En la pantalla de inicio, menú hamburguesa → **Modular Home** → activa *support* → elige las secciones
+   → guarda → recarga forzada (Ctrl+F5). La configuración es **por usuario**.
+4. **Matiz importante**: Home Screen Sections no permite crear una fila con nombre libre que apunte a una
+   colección concreta; sus secciones son de tipo fijo (*My Media*, *Continue Watching*, *Next Up*,
+   *Recently Added*, *Latest Movies/TV Shows*, *Because You Watched*, *Watch Again*, *Genre*,
+   *Studio/Network*, *Decade*, *Finish These Collections*, *Discover*, *My Requests*). Para que
+   «Expedientes destacados» tenga presencia propia:
+   - La colección aparece en la fila **My Media / Collections** del inicio modular (vía más simple), o
+   - Instala **Custom Tabs** (mismo repositorio `iamparadox.dev`), crea una pestaña llamada
+     «Expedientes destacados» y enlázala a la URL de la colección (se copia de la barra de direcciones al
+     abrirla).
+
+### 8.2 Editor's Choice: carrusel con las seis películas de dominio público
+
+Editor's Choice dibuja su carrusel a partir de **los favoritos de un usuario concreto** (o de una
+selección aleatoria), con filtro opcional de nota mínima. Para el archivo:
+
+1. Marca como favoritas las seis películas de dominio público del catálogo: *Nosferatu* (1922),
+   *El gabinete del Dr. Caligari* (1920), *La noche de los muertos vivientes* (1968), *Carnaval de almas*
+   (1962), *La mansión de los horrores* (1959) y *El último hombre sobre la tierra* (1964). Hazlo con la
+   cuenta que vaya a alimentar el carrusel (por ejemplo `admin`, o un usuario dedicado).
+2. **Dashboard → Plugins → Editor's Choice**: elige ese usuario como origen, el diseño *Hero* (ancho
+   completo) o el carrusel por defecto, ajusta la nota mínima si procede y guarda.
+3. El plugin carga su script en el cliente web mediante **File Transformation** (ya instalado en 8.1); no
+   hace falta configurar nada más. Solo funciona en la web y la app móvil, no en Android TV.
+
+### 8.3 Achievement Badges
+
+1. Instala y reinicia.
+2. **Dashboard → Plugins → Achievement Badges**: activa los logros que quieras (por defecto hay más de
+   200), los rangos y, si procede, insignias personalizadas. Los umbrales (por ejemplo «primer visionado»
+   tras X minutos o porcentaje) se ajustan en la configuración del plugin.
+3. Cada usuario ve sus insignias en su perfil. Para probarlo: visiona un par de minutos de una película,
+   espera a que el plugin procese la sesión y recarga el perfil.
+
+### 8.4 Animated Covers
+
+1. Instala y reinicia.
+2. **Dashboard → Plugins → Animated Covers**: delimita el ámbito por biblioteca (por ejemplo solo
+   *Cinemateca*), elige la calidad y decide si sobrescribe las carátulas estáticas. Genera WebP animados
+   ligeros a partir de los propios vídeos (sin transcodificar).
+3. Al pasar el ratón por una portada de esa biblioteca, la miniatura se anima.
+
+### 8.5 Lista de comprobación para reinstalar desde cero
+
+| Paso | Acción | Comprobación |
+|---|---|---|
+| 1 | Añadir los 3 repositorios de plugins | Aparecen en *Plugins → Repositorios* |
+| 2 | Instalar File Transformation + Plugin Pages → reiniciar | *My Plugins* muestra versión |
+| 3 | Instalar Home Screen Sections → reiniciar | Menú *Modular Home* disponible |
+| 4 | Crear la colección «Expedientes destacados» con los 4 expedientes | Visible en *My Media / Collections* |
+| 5 | Instalar Editor's Choice → reiniciar | Carrusel con las 6 películas favoritas |
+| 6 | Instalar Achievement Badges → reiniciar | Insignias en el perfil tras visionar |
+| 7 | Instalar Animated Covers → reiniciar | Portada animada en *Cinemateca* |
+| 8 | Generar claves de API para Seerr y Jellystat (ver 13-operacion-visual § 7) | Claves listas en *Users → API Keys* |
+
+## 9. Pendientes
 
 - Completar `content_url` en las fichas cuando existan archivos en `./media`.
 - Automatizar la detección de nuevas piezas de Jellyfin (webhook o script periódico).

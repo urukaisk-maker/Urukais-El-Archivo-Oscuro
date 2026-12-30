@@ -122,12 +122,18 @@ erDiagram
 | `items_category_idx` | btree | Listados por sección |
 | `items_kind_idx` / `items_status_idx` / `items_year_idx` | btree | Filtros |
 | `items_search_idx` | GIN sobre `search_tsv` | Búsqueda a texto completo en español |
-| `items_title_trgm` | GIN (`pg_trgm`) | Similitud y `ILIKE` acelerado |
+| `items_title_trgm` | GIN (`pg_trgm`) sobre `title` | Similitud de trigramas y `ILIKE` acelerado (001) |
+| `items_subtitle_trgm_idx` | GIN (`pg_trgm`) sobre `subtitle` | Similitud sobre el subtítulo (003) |
+| `items_synopsis_trgm_idx` | GIN (`pg_trgm`) sobre `synopsis` | Similitud sobre la sinopsis (003) |
 | `item_tags_tag_idx` | btree | Piezas por etiqueta |
 | `watch_history_user_idx` | btree | Historial por usuario y fecha |
 
 La búsqueda combina `websearch_to_tsquery('spanish', …)` con `ILIKE` para tolerar términos incompletos.
-La extensión `pg_trgm` se crea en el propio script de esquema.
+La extensión `pg_trgm` se crea en el propio script de esquema (001) y la migración **003** añade los índices
+de trigramas de subtítulo y sinopsis, la función `similitud_trgm(patron, texto)` y la vista
+`v_items_similitud`, que calcula `similarity(título, app.termino)` (0–1) para ordenar por relevancia.
+El término activo se fija por transacción con `set_config('app.termino', $1, true)`; el umbral mínimo
+es la variable `TRGM_UMBRAL` de la API (por defecto `0.3`).
 
 ## 4. Integridad
 
@@ -140,8 +146,18 @@ La extensión `pg_trgm` se crea en el propio script de esquema.
 - `backend/migrations/001_esquema.sql` — extensión, tablas, índices y comentarios.
 - `backend/migrations/002_datos.sql` — **generado** por `scripts/generar-datos.mjs` (categorías, 20 piezas,
   46 etiquetas, relaciones y usuario `admin`).
+- `backend/migrations/003_busqueda_trgm.sql` — **idempotente**: índices GIN de trigramas (subtítulo y
+  sinopsis), función `similitud_trgm()` y vista `v_items_similitud` para la búsqueda con erratas.
 
-Ambos se montan en `/docker-entrypoint-initdb.d/` y se ejecutan en el primer arranque de `dark-db`.
+Los tres se montan en `/docker-entrypoint-initdb.d/` y se ejecutan en el primer arranque de `dark-db`.
+**Importante**: `/docker-entrypoint-initdb.d` solo se ejecuta cuando el volumen `pgdata` se crea. En una
+instalación ya existente hay que aplicar la 003 a mano (es idempotente, se puede repetir):
+
+```bash
+make migrar        # psql -f 003_busqueda_trgm.sql dentro de dark-db
+# equivalente manual:
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/003_busqueda_trgm.sql'
+```
 
 ### Regenerar datos
 

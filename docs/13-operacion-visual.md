@@ -178,3 +178,84 @@ Las 20 piezas del catálogo tienen ya su carátula (una por slug, verificado con
   `img/piezas/<slug>.jpg` (carátulas, con el slug del catálogo).
 - Una portada nueva requiere tocar `index.html` (una capa más) y `estilos.css` (delay y variable de la
   capa). Un banner nuevo es solo copiar el archivo si el id de la sección ya existe.
+
+## 7. Servicios opcionales de operación: Seerr, Jellystat y Uptime Kuma
+
+Los tres viven bajo perfiles propios en `docker-compose.yml`, **no arrancan con la pila principal** y
+solo exponen su puerto en `127.0.0.1`. Cada uno tiene su volumen persistente para conservar la
+configuración entre reinicios.
+
+| Servicio | Perfil | Contenedor | Puerto local | Volumen | Función |
+|---|---|---|---|---|---|
+| **Seerr** | `solicitudes` | `dark-seerr` | `127.0.0.1:5055` | `seerr_config` → `/app/config` | Solicitudes de contenido con aprobación |
+| **Jellystat** (+ su Postgres) | `estadisticas` | `dark-jellystat`, `dark-jellystat-db` | `127.0.0.1:3000` | `jellystat_pgdata`, `jellystat_backup` | Estadísticas de visionado |
+| **Uptime Kuma** | `monitorizacion` | `dark-monitor` | `127.0.0.1:3001` | `uptime_kuma` → `/app/data` | Monitorización de servicios |
+
+```bash
+make up-solicitudes      # docker compose --profile solicitudes up -d   → Jellyfin + Seerr
+make up-estadisticas     # docker compose --profile estadisticas up -d  → Jellystat + su BD
+make up-monitorizacion   # docker compose --profile monitorizacion up -d → Uptime Kuma
+```
+
+> **Orden recomendado**: Jellyfin tiene que estar levantado al menos una vez para generar su clave de API
+> (Dashboard → *Users* → tu usuario → *API Keys* → **+**). Uptime Kuma no depende de Jellyfin, pero sus
+> monitores solo estarán en verde cuando los servicios estén accesibles.
+
+### 7.1 Seerr (perfil `solicitudes`)
+
+1. Levanta el perfil: `make up-solicitudes` (arranca Jellyfin y Seerr; Seerr espera a que Jellyfin esté
+   iniciado con `depends_on: condition: service_started`).
+2. Abre <http://localhost:5055> y completa el asistente inicial: crea la cuenta de administrador y elige
+   **Jellyfin** como proveedor.
+3. Introduce la **URL interna de Jellyfin** (`http://jellyfin:8096`; en la red `red_archivo` el servicio
+   se llama `jellyfin`) y una **clave de API** generada en Jellyfin (*Dashboard → Users → tu usuario →
+   API Keys → +*, por ejemplo `seerr`).
+4. Comprueba que Seerr detecta la biblioteca y muestra las películas disponibles.
+5. Crea un usuario normal (sin permisos de administrador) y, desde esa cuenta, solicita una película: la
+   solicitud aparece en el panel de aprobación de Seerr; al aprobarla se envía a Jellyfin o se marca como
+   disponible.
+6. La configuración queda en el volumen `seerr_config`; el healthcheck consulta
+   `/api/v1/settings/public`.
+
+### 7.2 Jellystat (perfil `estadisticas`)
+
+1. Levanta el perfil: `make up-estadisticas` (arranca `dark-jellystat-db` y `dark-jellystat`; Jellystat
+   espera a que su PostgreSQL esté `healthy`).
+2. Antes de activarlo, define en `.env` `JELLYSTAT_DB_PASSWORD` y `JELLYSTAT_JWT_SECRET` (valores
+   aleatorios: `openssl rand -hex 24` y `openssl rand -hex 48`). La conexión a su Postgres es interna y sin
+   TLS (`POSTGRES_SSL_ENABLED=false`).
+3. Abre <http://localhost:3000>, crea la cuenta de administrador y entra en *Settings*: introduce la
+   **URL interna de Jellyfin** (`http://jellyfin:8096`) y la **clave de API** de Jellyfin (clave `jellystat`).
+   Esta configuración se hace desde la interfaz, no en el Compose, para no guardar secretos en el repo.
+4. Métricas que ofrece: visionados por usuario, tiempo de reproducción, películas más vistas, tasas de
+   finalización, historial de sesiones y monitorización de reproducciones en curso.
+5. Para probarlo: visiona unos minutos de una película en Jellyfin, espera a que Jellystat sincronice
+   (puedes forzar *Sync library* / refrescar el panel) y comprueba que el visionado aparece y que los logs
+   del contenedor no muestran errores de conexión. Las copias/exportaciones van a `jellystat_backup`.
+
+### 7.3 Uptime Kuma (perfil `monitorizacion`)
+
+1. Levanta el perfil: `make up-monitorizacion` y abre <http://localhost:3001>; crea la cuenta de
+   administrador.
+2. Crea un monitor por servicio (intervalo **60 s**, timeout **10 s**, reintentos 3):
+
+   | Monitor | Tipo | URL / destino interno | Nota |
+   |---|---|---|---|
+   | Proxy (portada) | HTTP(s) | `http://proxy/` | Comprueba la puerta de entrada |
+   | Portal estático | HTTP | `http://web/` | Raíz servida por nginx |
+   | API | HTTP | `http://api:3000/api/salud` | Endpoint de salud |
+   | Base de datos | TCP | `db:5432` | Puerto PostgreSQL |
+   | Jellyfin | HTTP | `http://jellyfin:8096/health` | Solo con el perfil `media` activo |
+   | Documentación | HTTP | `http://docs:8000/` | Solo con el perfil `docs` activo |
+
+3. Configura alertas (Telegram, correo, webhook…) en *Settings → Notifications* y, si quieres, una página
+   de estado pública. El panel muestra el estado global y el historial de cada monitor.
+4. Prueba de caída: detén un servicio (`docker compose stop api`), espera un ciclo y comprueba que el
+   monitor pasa a rojo y llega la notificación; vuelve a levantarlo y verás el verde de nuevo.
+
+### 7.4 Publicar estos servicios (opcional)
+
+Por defecto solo escuchan en `127.0.0.1`. Si quieres exponerlos por HTTPS, crea subdominios propios
+(`solicitudes.urukais.com`, `estadisticas.urukais.com`, `estado.urukais.com`), añade sus bloques a
+`proxy/Caddyfile` (mismo patrón que `docs.urukais.com` y `media.urukais.com`) y usa contraseñas fuertes:
+estos paneles no llevan autenticación adicional de la pila. No los publiques sin HTTPS.

@@ -62,11 +62,14 @@ markdown_extensions:
   - tables
   - toc:
       permalink: true
+  # Diagramas Mermaid: MkDocs Material 9.5+ incluye Mermaid en su bundle y
+  # superfences convierte los bloques ```mermaid en <pre class="mermaid">.
+  # No hace falta extra_javascript ni CDN: la documentación funciona sin red.
   - pymdownx.superfences:
       custom_fences:
         - name: mermaid
           class: mermaid
           format: !!python/name:pymdownx.superfences.fence_code_format
-
-extra_javascript:
-  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js
+  # Pestañas de contenido: sintaxis === "Título" con alternate_style (Material ≥ 9.4)
+  - pymdownx.tabbed:
+      alternate_style: true

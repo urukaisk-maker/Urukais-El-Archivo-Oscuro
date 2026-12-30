@@ -19,12 +19,34 @@ flowchart LR
     P -->|media.urukais.com| J[dark-media · Jellyfin]
 
     A -->|SQL| B[(dark-db · PostgreSQL 16)]
-    J -.->|/media (solo lectura)| M[./media<br/>mediateca]
-    D -.->|.:/docs (solo lectura)| R[./docs<br/>expediente técnico]
-    W -.->|./frontend/public| F[portal]
+
+    subgraph OPCIONALES["Perfiles opcionales · no arrancan por defecto"]
+        direction TB
+        S["dark-seerr · Seerr<br/>solicitudes · 127.0.0.1:5055"]
+        JS["dark-jellystat · Jellystat<br/>estadísticas · 127.0.0.1:3000"]
+        JDB[("dark-jellystat-db · PostgreSQL 18")]
+        UK["dark-monitor · Uptime Kuma<br/>monitorización · 127.0.0.1:3001"]
+    end
+
+    J -.->|/media · solo lectura| M["./media<br/>mediateca"]
+    D -.->|.:/docs · solo lectura| R["./docs<br/>expediente técnico"]
+    W -.->|./frontend/public| F["portal"]
+
+    S -.->|depends_on: service_started| J
+    JS -->|SQL| JDB
+    JS -.->|URL interna + clave de API| J
+    UK -.->|sondeos HTTP · TCP| P
+    UK -.->|sondeos HTTP · TCP| A
+    UK -.->|TCP 5432| B
+    UK -.->|sondeos HTTP · TCP| J
+
+    classDef opcional fill:#101017,stroke:#3a3a46,stroke-dasharray: 4 3,color:#c9c4b8;
+    class S,JS,JDB,UK opcional;
 ```
 
-> Los bloques discontinuos son montajes de solo lectura; el tráfico de datos (media) nunca pasa por la API.
+> Los bloques discontinuos son montajes de solo lectura o sondeos; el tráfico de datos (media) nunca pasa
+> por la API. Los servicios del subgrafo **Perfiles opcionales** viven bajo `profiles` en
+> `docker-compose.yml` y solo se levantan con `--profile <nombre>` (ver 05-docker § 6).
 
 ## 2. Componentes
 
