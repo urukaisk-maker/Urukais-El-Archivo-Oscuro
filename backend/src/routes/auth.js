@@ -81,8 +81,9 @@ router.post('/registro', async (req, res, next) => {
 /* ------------------------------------------------------------------ */
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, username, password } = req.body ?? {};
-    const identificador = String(email || username || '').trim();
+    const { email, username, usuario: usuarioAlias, password } = req.body ?? {};
+    // 'usuario' se acepta como alias de 'username' (lo envía el formulario del portal).
+    const identificador = String(email || username || usuarioAlias || '').trim();
     if (!identificador || typeof password !== 'string') {
       return res.status(400).json({ error: 'datos_invalidos', mensaje: 'Indica usuario o correo y contraseña.' });
     }

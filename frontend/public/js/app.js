@@ -471,7 +471,7 @@ function abrirCuenta() {
     const datos = new FormData(evento.target);
     const { ok, datos: respuesta } = await peticion('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ usuario: datos.get('usuario'), password: datos.get('password') }),
+      body: JSON.stringify({ username: datos.get('usuario'), password: datos.get('password') }),
     });
     if (!ok) {
       errorEl.textContent = respuesta?.mensaje || 'No se pudo iniciar sesión. ¿Está disponible el servidor del archivo?';
