@@ -103,7 +103,7 @@ Toda respuesta de error tiene la misma forma:
 | `404` | `no_encontrado` | Pieza o cuenta inexistente |
 | `404` | `ruta_no_encontrada` | Ruta `/api/*` desconocida |
 | `409` | `ya_existe` | Usuario o correo duplicados |
-| `429` | `demasiadas_peticiones` | Límite de tasa superado (ver §7) |
+| `429` | `demasiadas_peticiones` | Límite de tasa por IP superado (§6) o cuenta bloqueada tras fallos de login (§6) |
 | `500` | `error_interno` | Error no controlado (se registra en consola) |
 | `503` | — | `/api/salud` con la base de datos caída |
 
@@ -134,6 +134,30 @@ Por IP del cliente, ventana deslizante de 60 s, **antes** de la autenticación.
 - **Exención**: sin `X-Forwarded-For` (contenedores de la pila, healthchecks, portal) no se limita.
   Solo se aplica lo que entra por Caddy, que antepone la IP real del cliente.
 - Detalle y monitorización: `09-seguridad.md` § 9 · prueba manual: `07-api.md` § 8.
+
+### Bloqueo temporal por cuenta (`POST /auth/login`)
+
+Mientras el límite de tasa frena ráfagas por IP, el bloqueo protege **a la cuenta concreta** aunque
+los intentos lleguen desde IPs distintas. Módulo `backend/src/bloqueo.js`, estado en PostgreSQL
+(`login_lockouts`, migración 004).
+
+| Parámetro | Por defecto | Variable |
+|---|---|---|
+| Fallos consecutivos permitidos | 5 | `AUTH_MAX_FALLOS` |
+| Duración del bloqueo | 15 minutos | `AUTH_BLOQUEO_MIN` |
+
+- Los fallos se cuentan **por cuenta**: `u:<id de users>` para cuentas existentes (`username` y
+  `email` comparten contador) y `x:<identificador>` para inexistentes.
+- Con el valor por defecto, los **cinco primeros** intentos fallidos responden
+  `401 credenciales_invalidas`; ese quinto deja la cuenta bloqueada y **del sexto en adelante** la
+  respuesta es `429` + `Retry-After` + `Demasiados intentos fallidos. Reinténtalo en N s.`
+- **No se revela qué cuentas existen**: el `401` es idéntico para contraseña incorrecta y cuenta
+  inexistente, y el `429` de una cuenta bloqueada es idéntico al de una inexistente que ha agotado
+  su cupo. Durante el bloqueo se rechaza todo intento con esa cuenta, aunque la contraseña sea
+  correcta.
+- Un inicio de sesión correcto borra la fila; un bloqueo vencido se reinicia en el siguiente fallo.
+- Sobrevive a reinicios de la API. Desbloqueo manual con SQL en `09-seguridad.md` § 10 ·
+  prueba manual en `07-api.md` § 9.
 
 ## 7. Ejemplos
 
@@ -277,6 +301,24 @@ ratelimit-reset: 60
 ```json
 { "error": "demasiadas_peticiones",
   "mensaje": "Demasiadas peticiones: el límite es 10 por minuto en esta ruta. Reinténtalo en 43 s." }
+```
+
+Bloqueo por cuenta (5 fallos consecutivos con la misma cuenta; del 6.º en adelante):
+
+```bash
+for i in $(seq 1 6); do
+  curl -s -o /dev/null -w '%{http_code} ' -X POST http://localhost/api/auth/login \
+    -H 'Content-Type: application/json' -d '{"username":"admin","password":"mala"}'
+done; echo        # → 401 401 401 401 401 429
+```
+
+```http
+HTTP/2 429
+retry-after: 900
+```
+
+```json
+{ "error": "demasiadas_peticiones", "mensaje": "Demasiados intentos fallidos. Reinténtalo en 900 s." }
 ```
 
 ## 8. Mantener el contrato actualizado

@@ -26,6 +26,12 @@ info:
     `X-Forwarded-For` (contenedores de la pila: healthchecks, portal, herramientas internas) no se
     limitan. Solo se limita lo que entra a través del proxy Caddy, que añade la IP real del cliente.
 
+    **Bloqueo por cuenta** (`POST /auth/login`): tras `AUTH_MAX_FALLOS` fallos consecutivos (5 por
+    defecto) la cuenta queda bloqueada `AUTH_BLOQUEO_MIN` minutos (15 por defecto) y responde
+    **429** con `Retry-After`, aunque la contraseña sea correcta. El contador es por cuenta (no por
+    IP: `username` y `email` comparten clave), se guarda en PostgreSQL (`login_lockouts`, migración
+    004) y el mensaje es idéntico exista o no la cuenta.
+
     **Errores**: siempre JSON con `{ "error": "<código>", "mensaje": "<texto en español>" }`.
     Códigos: `400 datos_invalidos` · `401 credenciales_invalidas | sesion_requerida` ·
     `403 sin_permiso` · `404 no_encontrado | ruta_no_encontrada` · `409 ya_existe` ·
@@ -426,6 +432,11 @@ paths:
         Acepta `email` o `username` (el campo que se envíe) más `password`. Si las credenciales son
         incorrectas devuelve `401` con mensaje genérico (no revela qué cuentas existen).
         **Cubo de límite de tasa más estricto: 10 peticiones/minuto por IP** (`RATE_LIMIT_AUTH`).
+        **Bloqueo por cuenta**: con `AUTH_MAX_FALLOS=5`, los cinco primeros fallos devuelven `401`;
+        el quinto deja la cuenta bloqueada y del sexto en adelante la respuesta es `429` con
+        `Retry-After` (`Demasiados intentos fallidos. Reinténtalo en N s.`). `username` y `email` de
+        la misma cuenta comparten contador. El bloqueo se guarda en PostgreSQL (`login_lockouts`) y
+        se reinicia con un inicio de sesión correcto o al vencer.
       operationId: login
       requestBody:
         required: true
@@ -460,13 +471,24 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
               example: { error: credenciales_invalidas, mensaje: 'Credenciales incorrectas.' }
         '429':
-          description: Límite de intentos superado (10/min por IP)
+          description: |
+            Límite de intentos superado: 10 peticiones/minuto por IP (`RATE_LIMIT_AUTH`) o cuenta
+            bloqueada tras `AUTH_MAX_FALLOS` fallos consecutivos (5 por defecto). Ambos casos
+            usan el mismo código y llevan `Retry-After`.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
-              example:
-                error: demasiadas_peticiones
-                mensaje: 'Demasiadas peticiones: el límite es 10 por minuto en esta ruta. Reinténtalo en 43 s.'
+              examples:
+                limitePorIp:
+                  summary: Límite de tasa por IP
+                  value:
+                    error: demasiadas_peticiones
+                    mensaje: 'Demasiadas peticiones: el límite es 10 por minuto en esta ruta. Reinténtalo en 43 s.'
+                cuentaBloqueada:
+                  summary: Cuenta bloqueada tras 5 fallos consecutivos (mismo cuerpo si la cuenta no existe)
+                  value:
+                    error: demasiadas_peticiones
+                    mensaje: 'Demasiados intentos fallidos. Reinténtalo en 900 s.'
           headers:
             Retry-After: { $ref: '#/components/headers/RetryAfter' }
             RateLimit-Limit: { $ref: '#/components/headers/RateLimitLimit' }

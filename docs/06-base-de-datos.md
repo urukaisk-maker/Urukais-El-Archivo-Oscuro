@@ -115,6 +115,18 @@ erDiagram
 
 `user_id` + `item_id` (PK compuesta), `progreso` (0–100), `actualizado_en`.
 
+### `login_lockouts` — bloqueo temporal por cuenta (migración 004)
+
+| Columna | Tipo | Notas |
+|---|---|---|
+| `clave` | text PK | `u:<id de users>` para cuentas existentes (username y correo comparten clave) · `x:<identificador en minúsculas>` para inexistentes |
+| `fallos` | integer NOT NULL DEFAULT 0 | intentos fallidos consecutivos; se reinicia al acertar o al vencer el bloqueo |
+| `bloqueado_hasta` | timestamptz NULL | instante hasta el que la cuenta responde `429`; NULL si no está bloqueada |
+| `actualizado_en` | timestamptz NOT NULL DEFAULT now() | última escritura (se usa para podar filas antiguas) |
+
+Índice `idx_login_lockouts_bloqueado_hasta` sobre `bloqueado_hasta`. Se usa en
+`POST /api/auth/login` (ver `09-seguridad.md` § 10).
+
 ## 3. Índices y búsqueda
 
 | Índice | Tipo | Uso |
@@ -148,15 +160,19 @@ es la variable `TRGM_UMBRAL` de la API (por defecto `0.3`).
   46 etiquetas, relaciones y usuario `admin`).
 - `backend/migrations/003_busqueda_trgm.sql` — **idempotente**: índices GIN de trigramas (subtítulo y
   sinopsis), función `similitud_trgm()` y vista `v_items_similitud` para la búsqueda con erratas.
+- `backend/migrations/004_bloqueo_cuentas.sql` — **idempotente**: tabla `login_lockouts` e índice para
+  el bloqueo temporal por cuenta (`AUTH_MAX_FALLOS`, `AUTH_BLOQUEO_MIN`).
 
-Los tres se montan en `/docker-entrypoint-initdb.d/` y se ejecutan en el primer arranque de `dark-db`.
+Las cuatro se montan en `/docker-entrypoint-initdb.d/` y se ejecutan en el primer arranque de `dark-db`.
 **Importante**: `/docker-entrypoint-initdb.d` solo se ejecuta cuando el volumen `pgdata` se crea. En una
-instalación ya existente hay que aplicar la 003 a mano (es idempotente, se puede repetir):
+instalación ya existente hay que aplicar a mano las migraciones idempotentes (003 y 004; se pueden
+repetir):
 
 ```bash
-make migrar        # psql -f 003_busqueda_trgm.sql dentro de dark-db
+make migrar        # psql -f 003 y 004 dentro de dark-db
 # equivalente manual:
 docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/003_busqueda_trgm.sql'
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/004_bloqueo_cuentas.sql'
 ```
 
 ### Regenerar datos

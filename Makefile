@@ -58,6 +58,7 @@ up-monitorizacion:
 # ejecuta los .sql cuando el volumen de PostgreSQL se crea por primera vez.
 migrar:
 	@$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/003_busqueda_trgm.sql'
+	@$(COMPOSE) exec -T db sh -c 'psql -U "$$POSTGRES_USER" -d "$$POSTGRES_DB" -v ON_ERROR_STOP=1 -f /docker-entrypoint-initdb.d/004_bloqueo_cuentas.sql'
 
 down:
 	$(COMPOSE) down
